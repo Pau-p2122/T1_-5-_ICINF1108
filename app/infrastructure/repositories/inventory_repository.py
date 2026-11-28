@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from app.infrastructure.models.orm_models import UserCardInventoryModel, CardModel
-from app.application.schemas.inventory_schemas import UserInventoryAdd
+from app.presentation.schemas.inventory_schemas import UserInventoryAdd
 
 class InventoryRepository:
     def __init__(self, db: Session):

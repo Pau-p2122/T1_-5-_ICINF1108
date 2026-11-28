@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-from app.application.schemas.auth_schemas import (
+from app.presentation.schemas.auth_schemas import (
     ForgotPasswordRequest,
     MessageResponse,
     ResetPasswordRequest,

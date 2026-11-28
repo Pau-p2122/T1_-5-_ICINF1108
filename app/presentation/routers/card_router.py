@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status, Query, HTTPException
 from sqlalchemy.orm import Session
 from app.infrastructure.database import get_db
 from app.infrastructure.models.orm_models import CardModel
-from app.application.schemas.card_schemas import CardCreate, CardResponse, CardListResponse, CardUpdate
+from app.presentation.schemas.card_schemas import CardCreate, CardResponse, CardListResponse, CardUpdate
 from app.domain.services.card_service import CardService
 
 router = APIRouter(tags=["Cards Catalog"])
