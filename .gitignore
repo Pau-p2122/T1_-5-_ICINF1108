@@ -47,3 +47,9 @@ Desktop.ini
 *.log
 *.tmp
 *.swp
+
+dist/
+node_modules/
+tsconfig.tsbuildinfo
+# Base de datos local de pruebas
+dev.db
