@@ -1,7 +1,8 @@
+import hashlib
 import os
+import subprocess
+import sys
 
-# Debe ir antes de importar la app: tokens.py lee la clave al cargarse.
-# Si ya hay una SECRET_KEY en el entorno o en el .env, se respeta.
 os.environ.setdefault("SECRET_KEY", "clave-solo-para-pruebas-no-usar-en-produccion")
 
 import pytest
@@ -10,29 +11,77 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.application.services.auth_service import hash_password
 from app.infrastructure.database import Base, get_db
 from app.infrastructure.models.orm_models import UserModel
 from app.main import create_app
 from app.presentation.routers import auth_router
+from app.security.passwords import hash_password
 from app.security.tokens import create_access_token
 
 
-@pytest.fixture()
-def db_session():
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
+def _legacy_pbkdf2_hash(
+    password: str, salt: str = "testsalt1234", iterations: int = 100_000
+) -> str:
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), salt.encode("utf-8"), iterations
     )
-    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-    Base.metadata.create_all(bind=engine)
-    session = TestingSessionLocal()
-    try:
-        yield session
-    finally:
-        session.close()
-        Base.metadata.drop_all(bind=engine)
+    return f"pbkdf2_sha256${iterations}${salt}${digest.hex()}"
+
+
+@pytest.fixture(scope="session")
+def migrated_database_url(tmp_path_factory):
+    db_url = os.getenv("TEST_DATABASE_URL")
+    if not db_url and os.getenv("RUN_MIGRATIONS") == "1":
+        db_file = tmp_path_factory.mktemp("migrations") / "test_migrated.db"
+        db_url = f"sqlite:///{db_file}"
+
+    if not db_url:
+        return None
+
+    env = os.environ.copy()
+    env["DATABASE_URL"] = db_url
+    subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        check=True,
+        env=env,
+    )
+    return db_url
+
+
+@pytest.fixture()
+def db_session(migrated_database_url):
+    if migrated_database_url:
+        engine = create_engine(migrated_database_url)
+        TestingSessionLocal = sessionmaker(
+            autocommit=False, autoflush=False, bind=engine
+        )
+        session = TestingSessionLocal()
+        try:
+            yield session
+            session.rollback()
+        finally:
+            session.close()
+            with engine.begin() as conn:
+                for table in reversed(Base.metadata.sorted_tables):
+                    conn.execute(table.delete())
+            engine.dispose()
+    else:
+        engine = create_engine(
+            "sqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        TestingSessionLocal = sessionmaker(
+            autocommit=False, autoflush=False, bind=engine
+        )
+        Base.metadata.create_all(bind=engine)
+        session = TestingSessionLocal()
+        try:
+            yield session
+        finally:
+            session.close()
+            Base.metadata.drop_all(bind=engine)
+            engine.dispose()
 
 
 @pytest.fixture()
@@ -56,7 +105,7 @@ def client(db_session):
 def sample_user(db_session):
     user = UserModel(
         email="trainer@tcg.cl",
-        password_hash=hash_password("OldPass123"),
+        password_hash=_legacy_pbkdf2_hash("OldPass123"),
         balance=100.0,
         role="collector",
         token_version=1,
