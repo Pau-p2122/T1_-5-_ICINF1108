@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-from app.application.schemas.auth_schemas import (
+from app.presentation.schemas.auth_schemas import (
     ForgotPasswordRequest,
     MessageResponse,
     ResetPasswordRequest,
 )
-from app.domain.services.auth_service import AuthService
+from app.application.services.auth_service import AuthService
 from app.infrastructure.database import get_db
 
 router = APIRouter()

@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, status, Query
 from sqlalchemy.orm import Session
 from app.infrastructure.database import get_db
-from app.application.schemas.trade_schemas import TradeOfferCreate, TradeOfferResponse, TradeOfferItemResponse, TradeOfferItemCreate
-from app.domain.services.trade_service import create_trade_offer, accept_trade_service
+from app.presentation.schemas.trade_schemas import TradeOfferCreate, TradeOfferResponse, TradeOfferItemResponse, TradeOfferItemCreate
+from app.application.services.trade_service import create_trade_offer, accept_trade_service
 
 router = APIRouter()
 
