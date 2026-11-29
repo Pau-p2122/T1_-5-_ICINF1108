@@ -211,10 +211,3 @@ class AuthService:
             self.db.commit()
             self.db.refresh(user)
         return True
-```[cite: 17, 19, 20, 22]
-
-### Puntos para coordinar con Asher y el equipo
-* **Nombre de variable del secreto JWT:** hoy `tokens.py` usa `SECRET_KEY` y `auth_service.py` miraba `JWT_SECRET_KEY`[cite: 19, 20]; en `_reset_secret()` aceptamos ambos sin caer en un valor por defecto inseguro, pero conviene dejar un solo nombre estándar en `.env` y CI.
-* **`token_version` en access token:** si Asher valida `token_version` también en `tokens.py` / `dependencies.py` para invalidar access tokens al instante tras cambiar contraseña, asegúrense de incluir `"token_version": user.token_version` al emitir el access token y compararlo con `user.token_version`.
-
-¿Revisamos `credentials_service.py` y `dependencies.py` en el siguiente paso para ver cómo se integra esto con el resto del flujo?
