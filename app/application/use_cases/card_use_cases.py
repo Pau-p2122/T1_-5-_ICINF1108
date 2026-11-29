@@ -1,5 +1,6 @@
 from app.infrastructure.repositories.card_repository import CardRepository
 
+
 class GetCardsUseCase:
     def __init__(self, card_repository: CardRepository):
         self.card_repository = card_repository

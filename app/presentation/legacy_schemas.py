@@ -1,5 +1,7 @@
-from pydantic import BaseModel, EmailStr, Field
 from enum import Enum
+
+from pydantic import BaseModel, EmailStr, Field
+
 
 class ConditionEnum(str, Enum):
     MINT = "MINT"

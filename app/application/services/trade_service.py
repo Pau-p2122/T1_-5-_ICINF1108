@@ -1,8 +1,14 @@
-from sqlalchemy.orm import Session
-from fastapi import HTTPException, status 
 from datetime import datetime
+
+from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
+
 from app.infrastructure.models.orm_models import TradeOfferModel, UserCardInventoryModel
-from app.presentation.schemas.trade_schemas import TradeOfferCreate, TradeOfferItemCreate
+from app.presentation.schemas.trade_schemas import (
+    TradeOfferCreate,
+    TradeOfferItemCreate,
+)
+
 
 def create_trade_offer(db: Session, sender_id: int, offer_data: TradeOfferCreate ):
     if sender_id != sender_id:
