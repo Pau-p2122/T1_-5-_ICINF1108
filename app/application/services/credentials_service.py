@@ -1,8 +1,10 @@
 from datetime import datetime, timedelta, timezone
+
 from sqlalchemy.orm import Session
-from app.presentation.schemas.auth_schemas import LoginRequest, RegisterRequest
+
 from app.domain.exceptions.business_exceptions import BusinessException
 from app.infrastructure.repositories.user_repository import UserRepository
+from app.presentation.schemas.auth_schemas import LoginRequest, RegisterRequest
 from app.security.passwords import hash_password, needs_rehash, verify_password
 
 MAX_FAILED_ATTEMPTS = 5

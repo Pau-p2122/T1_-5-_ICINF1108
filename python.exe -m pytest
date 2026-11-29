@@ -1,0 +1,17 @@
+ app/application/services/auth_service.py                |  1 [32m+[m
+ app/application/services/credentials_service.py         |  4 [32m+++[m[31m-[m
+ app/application/services/inventory_service.py           |  1 [32m+[m
+ app/application/services/trade_service.py               | 12 [32m+++++++++[m[31m---[m
+ app/application/use_cases/card_use_cases.py             |  1 [32m+[m
+ app/infrastructure/models/orm_models.py                 |  4 [32m+++[m[31m-[m
+ app/infrastructure/repositories/card_repository.py      |  1 [32m+[m
+ app/infrastructure/repositories/inventory_repository.py |  4 [32m+++[m[31m-[m
+ app/presentation/legacy_schemas.py                      |  4 [32m+++[m[31m-[m
+ app/presentation/routers/auth_router.py                 |  5 [32m+++[m[31m--[m
+ app/presentation/schemas/card_schemas.py                |  4 [32m+++[m[31m-[m
+ app/presentation/schemas/inventory_schemas.py           |  5 [32m++++[m[31m-[m
+ app/presentation/schemas/trade_schemas.py               |  6 [32m++++[m[31m--[m
+ migrations/versions/0fea645cba8e_initial.py             |  3 [32m+[m[31m--[m
+ tests/integration/test_auth_integration.py              |  4 [32m++[m[31m--[m
+ tests/unit/test_auth_unit.py                            |  6 [32m+++[m[31m---[m
+ 16 files changed, 45 insertions(+), 20 deletions(-)

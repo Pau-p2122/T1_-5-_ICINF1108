@@ -1,12 +1,12 @@
 import pytest
 
-from app.domain.exceptions.business_exceptions import BusinessException
 from app.application.services.auth_service import (
-    AuthService,
     MAX_RECOVERY_REQUESTS,
+    AuthService,
     create_password_reset_jwt,
     verify_password,
 )
+from app.domain.exceptions.business_exceptions import BusinessException
 from app.infrastructure.models.orm_models import ConsumedResetTokenModel
 
 

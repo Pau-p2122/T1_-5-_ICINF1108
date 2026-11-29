@@ -83,7 +83,8 @@ def seed_user_inventory():
 
         db.add_all([
             UserCardInventoryModel(user_id=paula.id, card_id=1, is_for_trade=True),
-            UserCardInventoryModel(user_id=paula.id, card_id=2, is_for_trade=False),
+            # Disponible para trueque: la usa el segundo intercambio de ejemplo
+            UserCardInventoryModel(user_id=paula.id, card_id=2, is_for_trade=True),
             UserCardInventoryModel(user_id=alex.id, card_id=3, is_for_trade=True),
             UserCardInventoryModel(user_id=alex.id, card_id=4, is_for_trade=True),
         ])
@@ -93,40 +94,62 @@ def seed_user_inventory():
         db.close()
 
 
+def _create_trade(db, sender, receiver, sender_card_id, receiver_card_id):
+    """Crea un intercambio PENDING, salvo que ya exista uno igual entre ellos."""
+    already = (
+        db.query(TradeOfferModel)
+        .filter_by(sender_id=sender.id, receiver_id=receiver.id, status="PENDING")
+        .first()
+    )
+    if already:
+        return False
+
+    item_sender = db.query(UserCardInventoryModel).filter_by(
+        user_id=sender.id, card_id=sender_card_id
+    ).first()
+    item_receiver = db.query(UserCardInventoryModel).filter_by(
+        user_id=receiver.id, card_id=receiver_card_id
+    ).first()
+    if not item_sender or not item_receiver:
+        print("Faltan los inventarios: corre primero seed_user_inventory().")
+        return False
+
+    trade = TradeOfferModel(
+        sender_id=sender.id,
+        receiver_id=receiver.id,
+        status="PENDING",
+        created_at=datetime.now(timezone.utc).isoformat(),
+    )
+    db.add(trade)
+    db.flush()
+    db.add_all([
+        TradeOfferItemModel(trade_offer_id=trade.id, inventory_item_id=item_sender.id, is_offered_by_sender=True),
+        TradeOfferItemModel(trade_offer_id=trade.id, inventory_item_id=item_receiver.id, is_offered_by_sender=False),
+    ])
+    db.commit()
+    return True
+
+
 def seed_trades():
     db = SessionLocal()
     try:
-        if db.query(TradeOfferModel).count() > 0:
-            print("Ya hay intercambios registrados.")
-            return
-
         paula = db.query(UserModel).filter(UserModel.email == "paula@taller.com").first()
         alex = db.query(UserModel).filter(UserModel.email == "alex@taller.com").first()
         if not paula or not alex:
             print("Faltan los usuarios: corre primero seed_users().")
             return
 
-        item_sender = db.query(UserCardInventoryModel).filter_by(user_id=paula.id, card_id=1).first()
-        item_receiver = db.query(UserCardInventoryModel).filter_by(user_id=alex.id, card_id=3).first()
-        if not item_sender or not item_receiver:
-            print("Faltan los inventarios: corre primero seed_user_inventory().")
-            return
+        # Intercambio 1: Paula ofrece Mega Gengar ex (1) por Charizard ex (3) de Alex
+        if _create_trade(db, paula, alex, sender_card_id=1, receiver_card_id=3):
+            print("¡Intercambio 1 sembrado! (Paula -> Alex)")
+        else:
+            print("El intercambio 1 ya existe.")
 
-        trade = TradeOfferModel(
-            sender_id=paula.id,
-            receiver_id=alex.id,
-            status="PENDING",
-            created_at=datetime.now(timezone.utc).isoformat(),
-        )
-        db.add(trade)
-        db.flush()
-
-        db.add_all([
-            TradeOfferItemModel(trade_offer_id=trade.id, inventory_item_id=item_sender.id, is_offered_by_sender=True),
-            TradeOfferItemModel(trade_offer_id=trade.id, inventory_item_id=item_receiver.id, is_offered_by_sender=False),
-        ])
-        db.commit()
-        print("¡Intercambio de ejemplo sembrado!")
+        # Intercambio 2: Alex ofrece Mewtwo V (4) por Pikachu VMAX (2) de Paula
+        if _create_trade(db, alex, paula, sender_card_id=4, receiver_card_id=2):
+            print("¡Intercambio 2 sembrado! (Alex -> Paula)")
+        else:
+            print("El intercambio 2 ya existe.")
     finally:
         db.close()
 

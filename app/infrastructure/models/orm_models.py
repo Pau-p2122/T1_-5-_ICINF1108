@@ -5,12 +5,14 @@ from sqlalchemy import (
     Boolean,
     Column,
     DateTime,
-    Enum as SqlEnum,
     Float,
     ForeignKey,
     Integer,
     String,
     func,
+)
+from sqlalchemy import (
+    Enum as SqlEnum,
 )
 from sqlalchemy.orm import relationship
 

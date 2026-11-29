@@ -40,6 +40,13 @@ def get_current_user(
         raise AuthenticationError(
             "El usuario del token ya no existe.", "INVALID_TOKEN"
         )
+
+    # Si cambió la contraseña (token_version subió), los access tokens
+    # anteriores dejan de servir al instante, aunque no hayan vencido.
+    if payload["tv"] != user.token_version:
+        raise AuthenticationError(
+            "La sesión ya no es válida. Inicia sesión de nuevo.", "TOKEN_REVOKED"
+        )
     return user
 
 
