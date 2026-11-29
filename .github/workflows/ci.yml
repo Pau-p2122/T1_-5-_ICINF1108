@@ -1,0 +1,81 @@
+
+name: CI - TCG Marketplace
+
+on:
+  push:
+    branches:
+      - main
+      - Paula
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Code Quality
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9
+        with:
+          version: "0.13.10"
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Check linting
+        continue-on-error: true
+        run: uv run --locked ruff check .
+
+      - name: Check formatting
+        continue-on-error: true
+        run: uv run --locked ruff format --check .
+
+  tests:
+    name: Automated Tests
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: "sqlite://"
+      SECRET_KEY: "ci-test-key-not-for-production-1234567890"
+      RUN_MIGRATIONS: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9
+        with:
+          version: "0.13.10"
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run tests and coverage
+        run: uv run --locked pytest --cov=app --cov-report=term-missing
+
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build Docker image
+        run: docker build -t tcg-marketplace-api:ci .
