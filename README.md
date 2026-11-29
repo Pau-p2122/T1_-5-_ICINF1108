@@ -146,3 +146,82 @@ a la imagen Docker.
 
 Los seeders con credenciales de demostración deben utilizarse
 exclusivamente en entornos de desarrollo.
+
+
+## Integración continua (CI)
+
+El proyecto utiliza GitHub Actions para automatizar las
+comprobaciones de calidad, pruebas y construcción de la API.
+
+El workflow se encuentra en:
+
+.github/workflows/ci.yml
+
+### Activación del pipeline
+
+El pipeline se ejecuta automáticamente mediante:
+
+- Push a las ramas configuradas.
+- Pull requests dirigidos a main.
+- Ejecución manual desde GitHub Actions.
+
+### Etapas del pipeline
+
+1. Code Quality: análisis estático y verificación del
+   formato mediante Ruff.
+2. Automated Tests: ejecución de pruebas automatizadas,
+   migraciones y medición de cobertura.
+3. Docker Build: construcción de la imagen de la API.
+
+### Comprobaciones locales
+
+Linting:
+
+    uv run --locked ruff check .
+
+Verificación de formato:
+
+    uv run --locked ruff format --check .
+
+Corrección automática de linting:
+
+    uv run --locked ruff check . --fix
+
+Aplicación del formato:
+
+    uv run --locked ruff format .
+
+Pruebas y cobertura:
+
+    uv run --locked python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=85 -rs
+
+### Requisitos de calidad
+
+- Las pruebas automatizadas deben finalizar correctamente.
+- La cobertura mínima exigida es del 85%.
+- La imagen Docker debe construirse correctamente.
+- El código debe cumplir las reglas de Ruff.
+
+### Resultados de la primera ejecución exitosa
+
+- Pruebas aprobadas: 73.
+- Pruebas fallidas: 0.
+- Pruebas omitidas: 1.
+- Advertencias: 10.
+- Cobertura: 94%.
+- Construcción Docker: exitosa.
+
+### Limitaciones temporales
+
+Durante el desarrollo colaborativo, los controles de Ruff
+se ejecutan en modo no bloqueante.
+
+Esta configuración se eliminará después de integrar y
+formatear el código definitivo.
+
+Queda pendiente automatizar los escenarios E2E completos
+mediante HTTP contra una API en ejecución.
+
+No se promoverán versiones a producción hasta que todos
+los controles obligatorios sean satisfactorios.
+
