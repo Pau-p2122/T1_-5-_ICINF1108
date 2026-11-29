@@ -1,16 +1,8 @@
-<<<<<<<< HEAD:migrations/versions/ae233a099386_initial_migration.py
-"""initial_migration
-
-Revision ID: ae233a099386
-Revises: 
-Create Date: 2026-11-15 17:01:45.025986
-========
 """initial
 
-Revision ID: 950ecf2f656e
+Revision ID: 0fea645cba8e
 Revises: 
-Create Date: 2026-11-15 18:17:50.947637
->>>>>>>> 63ae76e798b2c03f3581e3396e47e99761940ca3:migrations/versions/950ecf2f656e_initial.py
+Create Date: 2026-11-29 02:02:05.538837
 
 """
 from typing import Sequence, Union
@@ -20,11 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-<<<<<<<< HEAD:migrations/versions/ae233a099386_initial_migration.py
-revision: str = 'ae233a099386'
-========
-revision: str = '950ecf2f656e'
->>>>>>>> 63ae76e798b2c03f3581e3396e47e99761940ca3:migrations/versions/950ecf2f656e_initial.py
+revision: str = '0fea645cba8e'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -49,10 +37,41 @@ def upgrade() -> None:
     sa.Column('password_hash', sa.String(), nullable=False),
     sa.Column('balance', sa.Float(), nullable=True),
     sa.Column('role', sa.String(), nullable=True),
+    sa.Column('token_version', sa.Integer(), nullable=False),
+    sa.Column('password_changed_at', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('failed_login_attempts', sa.Integer(), server_default='0', nullable=False),
+    sa.Column('locked_until', sa.DateTime(timezone=True), nullable=True),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_users_email'), 'users', ['email'], unique=True)
     op.create_index(op.f('ix_users_id'), 'users', ['id'], unique=False)
+    op.create_table('consumed_reset_tokens',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('jti', sa.String(), nullable=False),
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('expires_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('used_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_consumed_reset_tokens_id'), 'consumed_reset_tokens', ['id'], unique=False)
+    op.create_index(op.f('ix_consumed_reset_tokens_jti'), 'consumed_reset_tokens', ['jti'], unique=True)
+    op.create_table('refresh_tokens',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('token_hash', sa.String(), nullable=False),
+    sa.Column('family_id', sa.String(), nullable=False),
+    sa.Column('expires_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('used_at', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('revoked_at', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('(CURRENT_TIMESTAMP)'), nullable=False),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_refresh_tokens_family_id'), 'refresh_tokens', ['family_id'], unique=False)
+    op.create_index(op.f('ix_refresh_tokens_id'), 'refresh_tokens', ['id'], unique=False)
+    op.create_index(op.f('ix_refresh_tokens_token_hash'), 'refresh_tokens', ['token_hash'], unique=True)
+    op.create_index(op.f('ix_refresh_tokens_user_id'), 'refresh_tokens', ['user_id'], unique=False)
     op.create_table('trade_offers',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('sender_id', sa.Integer(), nullable=False),
@@ -97,6 +116,14 @@ def downgrade() -> None:
     op.drop_table('user_card_inventory')
     op.drop_index(op.f('ix_trade_offers_id'), table_name='trade_offers')
     op.drop_table('trade_offers')
+    op.drop_index(op.f('ix_refresh_tokens_user_id'), table_name='refresh_tokens')
+    op.drop_index(op.f('ix_refresh_tokens_token_hash'), table_name='refresh_tokens')
+    op.drop_index(op.f('ix_refresh_tokens_id'), table_name='refresh_tokens')
+    op.drop_index(op.f('ix_refresh_tokens_family_id'), table_name='refresh_tokens')
+    op.drop_table('refresh_tokens')
+    op.drop_index(op.f('ix_consumed_reset_tokens_jti'), table_name='consumed_reset_tokens')
+    op.drop_index(op.f('ix_consumed_reset_tokens_id'), table_name='consumed_reset_tokens')
+    op.drop_table('consumed_reset_tokens')
     op.drop_index(op.f('ix_users_id'), table_name='users')
     op.drop_index(op.f('ix_users_email'), table_name='users')
     op.drop_table('users')
