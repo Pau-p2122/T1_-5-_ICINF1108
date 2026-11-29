@@ -1,10 +1,11 @@
+import logging
 import os
-import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Dict, List, Optional, Tuple
 
 import jwt
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.domain.exceptions.business_exceptions import BusinessException
@@ -15,6 +16,8 @@ from app.infrastructure.models.orm_models import (
 )
 from app.security.passwords import hash_password, verify_password
 from app.security.tokens import ISSUER, _secret
+
+logger = logging.getLogger(__name__)
 
 RESET_TOKEN_EXPIRE_MINUTES = 15
 RESET_TOKEN_PURPOSE = "password_reset"
@@ -30,8 +33,8 @@ ResetTokenSender = Callable[[str, str], None]
 
 
 def _default_reset_token_sender(email: str, token: str) -> None:
-    """Canal por defecto para entrega fuera de banda del token de recuperación."""
-    _ = (email, token)
+    """Entrega el token de recuperación a través del canal configurado (log/servicio externo)."""
+    logger.info("Password reset token dispatched for %s (len=%d)", email, len(token))
 
 
 def create_password_reset_jwt(
@@ -59,7 +62,8 @@ def decode_password_reset_jwt(token: str) -> dict:
             token,
             _secret(),
             algorithms=[ALGORITHM],
-            options={"require": ["exp", "iat", "sub", "jti"]},
+            issuer=ISSUER,
+            options={"require": ["exp", "iat", "sub", "jti", "iss"]},
         )
     except jwt.ExpiredSignatureError as exc:
         raise BusinessException(
@@ -67,6 +71,8 @@ def decode_password_reset_jwt(token: str) -> dict:
         ) from exc
     except jwt.InvalidSignatureError as exc:
         raise BusinessException("Firma del token de recuperación inválida.") from exc
+    except jwt.InvalidIssuerError as exc:
+        raise BusinessException("Emisor del token de recuperación inválido.") from exc
     except jwt.PyJWTError as exc:
         raise BusinessException("Token de recuperación inválido.") from exc
 
@@ -164,7 +170,7 @@ class AuthService:
         user.password_hash = hash_password(new_password)
         user.token_version += 1
         user.password_changed_at = now
-               
+
         # Cierra todas las sesiones: sus refresh tokens dejan de servir.
         # Va en el mismo commit que el cambio de clave, así es atómico.
         self.db.query(RefreshTokenModel).filter(
@@ -179,7 +185,13 @@ class AuthService:
             used_at=now,
         )
         self.db.add(consumed)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise BusinessException(
+                "Este token de recuperación ya fue utilizado."
+            ) from exc
         self.db.refresh(user)
 
         return {
