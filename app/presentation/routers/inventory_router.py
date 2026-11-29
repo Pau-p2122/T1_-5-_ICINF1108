@@ -3,7 +3,9 @@ from sqlalchemy.orm import Session
 
 from app.application.services.inventory_service import (
     add_card_to_inventory_service,
+    delete_inventory_item_service,
     get_user_inventory_service,
+    update_inventory_item_service,
 )
 from app.domain.exceptions.auth_exceptions import PermissionDeniedError
 from app.infrastructure.database import get_db
@@ -12,6 +14,7 @@ from app.presentation.schemas.inventory_schemas import (
     UserInventoryAdd,
     UserInventoryItemResponse,
     UserInventoryResponse,
+    UserInventoryUpdate,
 )
 
 router = APIRouter(tags=["User Inventory"])
@@ -55,3 +58,26 @@ def get_user_inventory(
             "No puedes ver el inventario de otro usuario."
         )
     return get_user_inventory_service(db=db, user_id=user_id)
+
+
+@router.patch("/{item_id}", response_model=UserInventoryItemResponse)
+def update_inventory_item(
+    item_id: int,
+    payload: UserInventoryUpdate,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Actualiza la condición o la disponibilidad de una carta del inventario."""
+    return update_inventory_item_service(
+        db=db, item_id=item_id, actor=current_user, data=payload
+    )
+
+
+@router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_inventory_item(
+    item_id: int,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Elimina una carta del inventario (dueño o admin)."""
+    delete_inventory_item_service(db=db, item_id=item_id, actor=current_user)

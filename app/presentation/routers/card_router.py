@@ -1,9 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, Query, status
 
 from app.application.services.card_service import CardService
-from app.infrastructure.database import get_db
-from app.infrastructure.models.orm_models import CardModel
 from app.presentation.dependencies import get_card_service, require_roles
 from app.presentation.schemas.card_schemas import (
     CardCreate,
@@ -58,19 +55,9 @@ def get_cards(
 def get_card_by_id(
     card_id: int,
     service: CardService = Depends(get_card_service),
-    db: Session = Depends(get_db),
 ):
     """Detalle de una carta según su ID (público)."""
-    if hasattr(service, "get_card_by_id"):
-        card = service.get_card_by_id(card_id)
-    elif hasattr(service, "get_by_id"):
-        card = service.get_by_id(card_id)
-    else:
-        card = db.query(CardModel).filter(CardModel.id == card_id).first()
-
-    if not card:
-        raise HTTPException(status_code=404, detail="Carta no encontrada")
-    return card
+    return service.get_card_by_id(card_id)
 
 
 @router.put(
@@ -80,28 +67,9 @@ def update_card(
     card_id: int,
     payload: CardUpdate,
     service: CardService = Depends(get_card_service),
-    db: Session = Depends(get_db),
 ):
     """Actualiza una carta existente (solo admin)."""
-    if hasattr(service, "update_card"):
-        updated_card = service.update_card(card_id, payload)
-    else:
-        card = db.query(CardModel).filter(CardModel.id == card_id).first()
-        if not card:
-            raise HTTPException(
-                status_code=404, detail="Carta no encontrada para actualizar"
-            )
-        for field, value in payload.model_dump(exclude_unset=True).items():
-            setattr(card, field, value)
-        db.commit()
-        db.refresh(card)
-        updated_card = card
-
-    if not updated_card:
-        raise HTTPException(
-            status_code=404, detail="Carta no encontrada para actualizar"
-        )
-    return updated_card
+    return service.update_card(card_id, payload)
 
 
 @router.delete(
@@ -112,23 +80,6 @@ def update_card(
 def delete_card(
     card_id: int,
     service: CardService = Depends(get_card_service),
-    db: Session = Depends(get_db),
 ):
     """Elimina una carta del catálogo (solo admin)."""
-    if hasattr(service, "delete_card"):
-        success = service.delete_card(card_id)
-    else:
-        card = db.query(CardModel).filter(CardModel.id == card_id).first()
-        if not card:
-            raise HTTPException(
-                status_code=404, detail="Carta no encontrada para eliminar"
-            )
-        db.delete(card)
-        db.commit()
-        success = True
-
-    if not success:
-        raise HTTPException(
-            status_code=404, detail="Carta no encontrada para eliminar"
-        )
-    return None
+    service.delete_card(card_id)
