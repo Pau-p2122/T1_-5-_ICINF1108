@@ -5,6 +5,7 @@ from app.infrastructure.models.orm_models import CardModel
 from app.presentation.schemas.card_schemas import CardCreate, CardResponse, CardListResponse, CardUpdate
 from app.application.services.card_service import CardService
 from app.presentation.dependencies import get_card_service
+
 router = APIRouter(tags=["Cards Catalog"])
 
 
@@ -45,11 +46,14 @@ def get_cards(
 
 
 @router.get("/{card_id}", response_model=CardResponse)
-def get_card_by_id(card_id: int, db: Session = Depends(get_db)):
+def get_card_by_id(
+    card_id: int,
+    service: CardService = Depends(get_card_service),
+    db: Session = Depends(get_db),
+):
     """
     Obtiene el detalle de una carta específica según su ID.
     """
-    service = CardService(db)
     if hasattr(service, "get_card_by_id"):
         card = service.get_card_by_id(card_id)
     elif hasattr(service, "get_by_id"):
@@ -63,11 +67,15 @@ def get_card_by_id(card_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/{card_id}", response_model=CardResponse)
-def update_card(card_id: int, payload: CardUpdate, db: Session = Depends(get_db)):
+def update_card(
+    card_id: int,
+    payload: CardUpdate,
+    service: CardService = Depends(get_card_service),
+    db: Session = Depends(get_db),
+):
     """
     Actualiza la información de una carta existente por su ID.
     """
-    service = CardService(db)
     if hasattr(service, "update_card"):
         updated_card = service.update_card(card_id, payload)
     else:
@@ -86,11 +94,14 @@ def update_card(card_id: int, payload: CardUpdate, db: Session = Depends(get_db)
 
 
 @router.delete("/{card_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_card(card_id: int, db: Session = Depends(get_db)):
+def delete_card(
+    card_id: int,
+    service: CardService = Depends(get_card_service),
+    db: Session = Depends(get_db),
+):
     """
     Elimina una carta del catálogo por su ID.
     """
-    service = CardService(db)
     if hasattr(service, "delete_card"):
         success = service.delete_card(card_id)
     else:
