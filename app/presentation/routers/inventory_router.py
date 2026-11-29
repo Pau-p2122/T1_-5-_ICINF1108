@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from app.infrastructure.database import get_db
 from app.presentation.schemas.inventory_schemas import UserInventoryAdd, UserInventoryItemResponse, UserInventoryResponse
-from app.domain.services.inventory_service import add_card_to_inventory_service, get_user_inventory_service
+from app.application.services.inventory_service import add_card_to_inventory_service, get_user_inventory_service
 
 router = APIRouter(tags=["User Inventory"])
 

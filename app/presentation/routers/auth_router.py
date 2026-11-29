@@ -5,7 +5,7 @@ from app.presentation.schemas.auth_schemas import (
     MessageResponse,
     ResetPasswordRequest,
 )
-from app.domain.services.auth_service import AuthService
+from app.application.services.auth_service import AuthService
 from app.infrastructure.database import get_db
 
 router = APIRouter()

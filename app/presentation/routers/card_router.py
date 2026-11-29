@@ -3,15 +3,19 @@ from sqlalchemy.orm import Session
 from app.infrastructure.database import get_db
 from app.infrastructure.models.orm_models import CardModel
 from app.presentation.schemas.card_schemas import CardCreate, CardResponse, CardListResponse, CardUpdate
-from app.domain.services.card_service import CardService
-
+from app.application.services.card_service import CardService
+from app.presentation.dependencies import get_card_service
 router = APIRouter(tags=["Cards Catalog"])
 
 
-@router.post("/", response_model=CardResponse, status_code=status.HTTP_201_CREATED)
-def create_card(payload: CardCreate, db: Session = Depends(get_db)):
+@router.post("/", response_model=CardResponse,
+             status_code=status.HTTP_201_CREATED)
+def create_card(
+    payload: CardCreate,
+    service: CardService = Depends(get_card_service),
+):
     """Crea una nueva carta en el catálogo general."""
-    return CardService(db).create_card(payload)
+    return service.create_card(payload)
 
 
 @router.get("/", response_model=CardListResponse)
@@ -23,12 +27,12 @@ def get_cards(
     rarity: str | None = Query(None, description="Filtrar por rareza"),
     sort_by: str = Query("id", description="id, name, expansion, rarity o card_number"),
     sort_order: str = Query("asc", pattern="^(asc|desc)$"),
-    db: Session = Depends(get_db),
+    service: CardService = Depends(get_card_service),
 ):
     """
     Obtiene la lista de cartas con soporte de paginación, filtro y ordenamiento.
     """
-    service = CardService(db)
+
     return service.get_filtered_cards(
         skip=skip,
         limit=limit,

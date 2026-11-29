@@ -1,6 +1,6 @@
-from app.domain.services.card_service import CardService
+from app.application.services.card_service import CardService
 from app.infrastructure.models.orm_models import CardModel, UserCardInventoryModel
-
+from app.infrastructure.repositories.card_repository import CardRepository
 
 def test_integration_cards_crud_flow(client):
     create_res = client.post(
@@ -64,7 +64,8 @@ def test_integration_inventory_and_card_service(client, db_session, sample_user)
     db_session.commit()
     db_session.refresh(inv_item)
 
-    service = CardService(db_session)
+    repository = CardRepository(db_session)
+    service = CardService(repository)
     assert service is not None
 
     inv_res = client.get(f"/api/v1/inventory/{sample_user.id}")

@@ -1,4 +1,4 @@
-from app.domain.services.auth_service import AuthService
+from app.application.services.auth_service import AuthService
 
 
 def test_regression_no_duplicate_auth_prefix_route(client):

@@ -1,4 +1,4 @@
-from app.domain.services.auth_service import AuthService, verify_password
+from app.application.services.auth_service import AuthService, verify_password
 
 
 def test_e2e_scenario_1_complete_password_recovery_flow(client, db_session, sample_user):

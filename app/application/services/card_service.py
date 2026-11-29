@@ -1,11 +1,11 @@
-from sqlalchemy.orm import Session
+
 
 from app.infrastructure.repositories.card_repository import CardRepository
 
 
 class CardService:
-    def __init__(self, db: Session):
-        self.repository = CardRepository(db)
+    def __init__(self, repository: CardRepository):
+        self.repository = repository
 
     def create_card(self, data):
         return self.repository.create(
