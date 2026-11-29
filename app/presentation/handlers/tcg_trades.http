@@ -1,0 +1,42 @@
+@baseUrl = http://127.0.0.1:8000
+@tokenSender = PEGA_AQUI_JWT_USUARIO_1
+@tokenReceiver = PEGA_AQUI_JWT_USUARIO_2
+
+### 1. Crear propuesta de intercambio (Emisor -> Receptor)
+POST {{baseUrl}}/trades/
+Authorization: Bearer {{tokenSender}}
+Content-Type: application/json
+
+{
+  "receiver_id": 2,
+  "items": [
+    {
+      "inventory_item_id": 1,
+      "is_offered_by_sender": true
+    },
+    {
+      "inventory_item_id": 4,
+      "is_offered_by_sender": false
+    }
+  ]
+}
+
+### 2. Listar intercambios del usuario autenticado (opcional ?trade_status=PENDING)
+GET {{baseUrl}}/trades/?trade_status=PENDING
+Authorization: Bearer {{tokenSender}}
+
+### 3. Consultar intercambio por ID
+GET {{baseUrl}}/trades/1
+Authorization: Bearer {{tokenSender}}
+
+### 4. Aceptar intercambio (debe hacerlo el receptor)
+POST {{baseUrl}}/trades/1/accept
+Authorization: Bearer {{tokenReceiver}}
+
+### 5. Rechazar intercambio (debe hacerlo el receptor, estando en PENDING)
+POST {{baseUrl}}/trades/2/reject
+Authorization: Bearer {{tokenReceiver}}
+
+### 6. Cancelar intercambio (debe hacerlo el emisor, estando en PENDING)
+POST {{baseUrl}}/trades/3/cancel
+Authorization: Bearer {{tokenSender}}
