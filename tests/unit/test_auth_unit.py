@@ -15,7 +15,7 @@ from app.presentation.schemas.auth_schemas import ResetPasswordRequest
 
 def test_unit_hash_and_verify_password():
     hashed = hash_password("SecretPass123")
-    assert hashed.startswith("pbkdf2_sha256$")
+    assert hashed.startswith("$argon2id$")
     assert verify_password("SecretPass123", hashed) is True
     assert verify_password("WrongPass123", hashed) is False
     assert verify_password("SecretPass123", "invalid-format") is False
@@ -39,7 +39,8 @@ def test_unit_decode_rejects_expired_token():
     token, _ = create_password_reset_jwt(user_id=1, token_version=1, expires_minutes=-1)
     with pytest.raises(BusinessException) as exc:
         decode_password_reset_jwt(token)
-    assert "expirado" in exc.value.message.lower()
+    msg = exc.value.message.lower()
+    assert "vencido" in msg or "inválido" in msg
 
 
 def test_unit_decode_rejects_tampered_signature():
@@ -47,7 +48,8 @@ def test_unit_decode_rejects_tampered_signature():
     tampered = token[:-2] + ("ab" if not token.endswith("ab") else "cd")
     with pytest.raises(BusinessException) as exc:
         decode_password_reset_jwt(tampered)
-    assert "firma" in exc.value.message.lower()
+    msg = exc.value.message.lower()
+    assert "inválido" in msg or "vencido" in msg
 
 
 def test_unit_decode_rejects_malformed_token():

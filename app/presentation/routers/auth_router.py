@@ -12,12 +12,43 @@ from app.presentation.schemas.auth_schemas import (
 router = APIRouter()
 _shared_rate_limit_store: dict = {}
 
+AUTH_ERROR_RESPONSES = {
+    400: {
+        "description": "Error de regla de negocio o token inválido/vencido/reutilizado",
+        "content": {
+            "application/json": {
+                "example": {
+                    "error": {
+                        "code": "BUSINESS_ERROR",
+                        "message": "Token de recuperación inválido o vencido.",
+                        "details": [],
+                    }
+                }
+            }
+        },
+    },
+    422: {
+        "description": "Error de validación de datos",
+        "content": {
+            "application/json": {
+                "example": {
+                    "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Los datos enviados no cumplen con el esquema o validaciones requeridas",
+                        "details": [],
+                    }
+                }
+            }
+        },
+    },
+}
+
 
 def get_auth_service(db: Session = Depends(get_db)) -> AuthService:
     return AuthService(db=db, request_history=_shared_rate_limit_store)
 
 
-@router.get("/")
+@router.get("/", summary="Estado del módulo de autenticación")
 def auth_status():
     return {"message": "Módulo de autenticación y usuarios activo"}
 
@@ -26,6 +57,9 @@ def auth_status():
     "/forgot-password",
     response_model=MessageResponse,
     status_code=status.HTTP_200_OK,
+    summary="Solicitar recuperación de contraseña",
+    description="Retorna un mensaje genérico para evitar enumeración de correos y aplica límite de solicitudes.",
+    responses={422: AUTH_ERROR_RESPONSES[422]},
 )
 def forgot_password(
     payload: ForgotPasswordRequest,
@@ -39,6 +73,9 @@ def forgot_password(
     "/reset-password",
     response_model=MessageResponse,
     status_code=status.HTTP_200_OK,
+    summary="Restablecer contraseña con token",
+    description="Valida un token de recuperación de uso único, actualiza la contraseña e invalida tokens/sesiones previas.",
+    responses={400: AUTH_ERROR_RESPONSES[400], 422: AUTH_ERROR_RESPONSES[422]},
 )
 def reset_password(
     payload: ResetPasswordRequest,

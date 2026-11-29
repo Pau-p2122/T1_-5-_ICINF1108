@@ -1,0 +1,111 @@
+@baseUrl = http://127.0.0.1:8000/api/v1
+@email = coleccionista@test.com
+@password = ClaveSegura123!
+@adminEmail = admin@tcg.cl
+@adminPassword = AdminPass123!
+
+### 1. Registrar usuario (rol collector, mínimo 12 caracteres)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 2. Iniciar sesión
+# @name loginCollector
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 3. Consultar perfil actual (/me)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{loginCollector.response.body.$.access_token}}
+
+### 4. Renovar access_token con CSRF
+POST {{baseUrl}}/auth/refresh
+X-CSRF-Token: {{loginCollector.response.headers.X-CSRF-Token}}
+
+### 5. Solicitar recuperación de contraseña
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### 6. Restablecer contraseña con token de recuperación
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "token": "PEGA_AQUI_EL_TOKEN_DE_RECUPERACION",
+  "new_password": "NuevaClaveSegura123!"
+}
+
+### 7. Listar cartas (público)
+GET {{baseUrl}}/cards/
+
+### 8. Login admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### 9. Crear carta (requiere rol admin)
+POST {{baseUrl}}/cards/
+Authorization: Bearer {{loginAdmin.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Charizard",
+  "expansion": "Base Set",
+  "rarity": "Holo Rare",
+  "card_number": "4/102"
+}
+
+### 10. Consultar inventario propio
+GET {{baseUrl}}/inventory/me
+Authorization: Bearer {{loginCollector.response.body.$.access_token}}
+
+### 11. Crear propuesta de intercambio
+# @name createTrade
+POST {{baseUrl}}/trades/
+Authorization: Bearer {{loginCollector.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "receiver_id": 2,
+  "items": [
+    { "inventory_item_id": 1, "is_offered_by_sender": true },
+    { "inventory_item_id": 5, "is_offered_by_sender": false }
+  ]
+}
+
+### 12. Listar intercambios (con filtro opcional trade_status)
+GET {{baseUrl}}/trades/?trade_status=PENDING
+Authorization: Bearer {{loginCollector.response.body.$.access_token}}
+
+### 13. Consultar intercambio por ID
+GET {{baseUrl}}/trades/{{createTrade.response.body.$.id}}
+Authorization: Bearer {{loginCollector.response.body.$.access_token}}
+
+### 14. Aceptar / Rechazar / Cancelar intercambio
+POST {{baseUrl}}/trades/{{createTrade.response.body.$.id}}/accept
+Authorization: Bearer {{loginCollector.response.body.$.access_token}}
+
+# POST {{baseUrl}}/trades/{{createTrade.response.body.$.id}}/reject
+# POST {{baseUrl}}/trades/{{createTrade.response.body.$.id}}/cancel
+
+### 15. Cerrar sesión
+POST {{baseUrl}}/auth/logout
+X-CSRF-Token: {{loginCollector.response.headers.X-CSRF-Token}}
