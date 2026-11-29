@@ -12,15 +12,22 @@ class TradeRepository:
     def __init__(self, db: Session):
         self.db = db
 
+    def _supports_row_lock(self) -> bool:
+        bind = self.db.get_bind()
+        return bind is not None and bind.dialect.name != "sqlite"
+
     def get_user_by_id(self, user_id: int) -> UserModel | None:
         return self.db.query(UserModel).filter(UserModel.id == user_id).first()
 
-    def get_inventory_item_by_id(self, item_id: int) -> UserCardInventoryModel | None:
-        return (
-            self.db.query(UserCardInventoryModel)
-            .filter(UserCardInventoryModel.id == item_id)
-            .first()
+    def get_inventory_item_by_id(
+        self, item_id: int, for_update: bool = False
+    ) -> UserCardInventoryModel | None:
+        query = self.db.query(UserCardInventoryModel).filter(
+            UserCardInventoryModel.id == item_id
         )
+        if for_update and self._supports_row_lock():
+            query = query.with_for_update()
+        return query.first()
 
     def create_offer(
         self,
@@ -50,12 +57,13 @@ class TradeRepository:
         self.db.refresh(offer)
         return offer
 
-    def get_by_id(self, trade_id: int) -> TradeOfferModel | None:
-        return (
-            self.db.query(TradeOfferModel)
-            .filter(TradeOfferModel.id == trade_id)
-            .first()
-        )
+    def get_by_id(
+        self, trade_id: int, for_update: bool = False
+    ) -> TradeOfferModel | None:
+        query = self.db.query(TradeOfferModel).filter(TradeOfferModel.id == trade_id)
+        if for_update and self._supports_row_lock():
+            query = query.with_for_update()
+        return query.first()
 
     def list_for_user(
         self,

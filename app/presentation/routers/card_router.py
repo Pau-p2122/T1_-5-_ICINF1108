@@ -30,13 +30,27 @@ def create_card(
 
 @router.get("/", response_model=CardListResponse)
 def get_cards(
-    skip: int = Query(0, ge=0, description="Registros a omitir"),
-    limit: int = Query(10, ge=1, le=100, description="Registros por página"),
-    search: str | None = Query(None, description="Filtrar por nombre"),
-    expansion: str | None = Query(None, description="Filtrar por expansión"),
-    rarity: str | None = Query(None, description="Filtrar por rareza"),
-    sort_by: str = Query("id", description="id, name, expansion, rarity o card_number"),
-    sort_order: str = Query("asc", pattern="^(asc|desc)$"),
+    skip: int = Query(0, ge=0, description="Registros a omitir", examples=[0]),
+    limit: int = Query(
+        10, ge=1, le=100, description="Registros por página", examples=[10]
+    ),
+    search: str | None = Query(
+        None, description="Filtrar por nombre", examples=["Charizard"]
+    ),
+    expansion: str | None = Query(
+        None, description="Filtrar por expansión", examples=["Base Set"]
+    ),
+    rarity: str | None = Query(
+        None, description="Filtrar por rareza", examples=["Holo Rare"]
+    ),
+    sort_by: str = Query(
+        "id",
+        description="id, name, expansion, rarity o card_number",
+        examples=["name"],
+    ),
+    sort_order: str = Query(
+        "asc", pattern="^(asc|desc)$", examples=["asc"]
+    ),
     service: CardService = Depends(get_card_service),
 ):
     """Lista cartas con paginación, filtro y ordenamiento (público)."""

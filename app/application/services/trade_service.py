@@ -7,8 +7,10 @@ from app.infrastructure.repositories.trade_repository import TradeRepository
 from app.presentation.schemas.trade_schemas import TradeOfferCreate
 
 
-def _get_trade_or_404(repo: TradeRepository, trade_id: int):
-    trade = repo.get_by_id(trade_id)
+def _get_trade_or_404(
+    repo: TradeRepository, trade_id: int, for_update: bool = False
+):
+    trade = repo.get_by_id(trade_id, for_update=for_update)
     if not trade:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -48,8 +50,19 @@ def create_trade_offer(db: Session, sender_id: int, offer_data: TradeOfferCreate
                 detail="El usuario receptor no existe.",
             )
 
+        seen_item_ids: set[int] = set()
         items_to_create: list[dict] = []
         for item in offer_data.items:
+            if item.inventory_item_id in seen_item_ids:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=(
+                        f"El ítem de inventario con ID {item.inventory_item_id} "
+                        "está duplicado en la propuesta de intercambio."
+                    ),
+                )
+            seen_item_ids.add(item.inventory_item_id)
+
             inventory_item = repo.get_inventory_item_by_id(item.inventory_item_id)
             if not inventory_item:
                 raise HTTPException(
@@ -123,7 +136,7 @@ def accept_trade_service(db: Session, trade_id: int, current_user_id: int):
     repo = TradeRepository(db)
 
     try:
-        trade = _get_trade_or_404(repo, trade_id)
+        trade = _get_trade_or_404(repo, trade_id, for_update=True)
 
         if trade.receiver_id != current_user_id:
             raise HTTPException(
@@ -139,7 +152,9 @@ def accept_trade_service(db: Session, trade_id: int, current_user_id: int):
 
         transfers: list[tuple] = []
         for item in trade.items:
-            inventory_item = repo.get_inventory_item_by_id(item.inventory_item_id)
+            inventory_item = repo.get_inventory_item_by_id(
+                item.inventory_item_id, for_update=True
+            )
             if not inventory_item:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
@@ -195,7 +210,7 @@ def reject_trade_service(db: Session, trade_id: int, current_user_id: int):
     repo = TradeRepository(db)
 
     try:
-        trade = _get_trade_or_404(repo, trade_id)
+        trade = _get_trade_or_404(repo, trade_id, for_update=True)
 
         if trade.receiver_id != current_user_id:
             raise HTTPException(
@@ -229,7 +244,7 @@ def cancel_trade_service(db: Session, trade_id: int, current_user_id: int):
     repo = TradeRepository(db)
 
     try:
-        trade = _get_trade_or_404(repo, trade_id)
+        trade = _get_trade_or_404(repo, trade_id, for_update=True)
 
         if trade.sender_id != current_user_id:
             raise HTTPException(
