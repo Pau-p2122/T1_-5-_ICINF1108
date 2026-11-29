@@ -67,7 +67,7 @@ jobs:
         run: uv sync --locked
 
       - name: Run tests and coverage
-        run: uv run --locked pytest --cov=app --cov-report=term-missing
+        run: uv run --locked python -m pytest --cov=app --cov-report=term-missing
 
   docker:
     name: Docker Build
