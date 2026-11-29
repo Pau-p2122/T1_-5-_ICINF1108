@@ -25,6 +25,19 @@ ALLOWED_ORIGINS = [
 ]
 
 
+def _safe_validation_errors(errors) -> list[dict]:
+    """Deja solo dónde falló y por qué. Quita 'input' y 'ctx', que pueden
+    contener lo que el cliente envió (por ejemplo, una contraseña)."""
+    return [
+        {
+            "loc": list(error.get("loc", [])),
+            "msg": error.get("msg", ""),
+            "type": error.get("type", ""),
+        }
+        for error in errors
+    ]
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title="TCG Marketplace API",
@@ -36,7 +49,7 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=ALLOWED_ORIGINS,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
         expose_headers=["X-CSRF-Token"],
     )
@@ -49,7 +62,7 @@ def create_app() -> FastAPI:
                 "error": {
                     "code": "VALIDATION_ERROR",
                     "message": "Los datos enviados no cumplen con el esquema o validaciones requeridas",
-                    "details": exc.errors(),
+                    "details": _safe_validation_errors(exc.errors()),
                 }
             },
         )

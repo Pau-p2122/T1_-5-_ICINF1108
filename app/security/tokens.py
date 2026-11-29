@@ -25,11 +25,13 @@ def _secret() -> str:
     return SECRET_KEY
 
 
-def create_access_token(user_id: int, role: str) -> str:
+def create_access_token(user_id: int, role: str, token_version: int = 1) -> str:
+    """El claim "tv" lleva la versión de sesión del usuario (users.token_version)."""
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
         "role": role,
+        "tv": token_version,
         "purpose": ACCESS_PURPOSE,
         "iss": ISSUER,
         "iat": now,
@@ -46,7 +48,7 @@ def decode_access_token(token: str) -> dict:
             _secret(),
             algorithms=[ALGORITHM],
             issuer=ISSUER,
-            options={"require": ["exp", "iat", "sub", "iss"]},
+            options={"require": ["exp", "iat", "sub", "iss", "tv"]},
         )
     except jwt.PyJWTError as exc:
         raise TokenError("Token inválido o vencido") from exc
@@ -55,4 +57,7 @@ def decode_access_token(token: str) -> dict:
         raise TokenError("El token no es de tipo access")
     if not str(payload["sub"]).isdigit():
         raise TokenError("Sujeto del token inválido")
+    tv = payload["tv"]
+    if isinstance(tv, bool) or not isinstance(tv, int):
+        raise TokenError("Versión del token inválida")
     return payload
