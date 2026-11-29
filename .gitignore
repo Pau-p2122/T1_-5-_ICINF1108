@@ -486,3 +486,5 @@ node_modules/
 tsconfig.tsbuildinfo
 # Base de datos local de pruebas
 dev.db
+# Bases de datos locales
+*.db
