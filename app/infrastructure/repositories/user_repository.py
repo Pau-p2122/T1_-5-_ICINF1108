@@ -43,3 +43,9 @@ class UserRepository:
         user.failed_login_attempts = 0
         user.locked_until = None
         self.db.commit()
+
+    def update_password_hash(self, user, password_hash: str):
+        user.password_hash = password_hash
+        self.db.commit()
+        self.db.refresh(user)
+        return user

@@ -1,3 +1,9 @@
+import os
+
+# Debe ir antes de importar la app: tokens.py lee la clave al cargarse.
+# Si ya hay una SECRET_KEY en el entorno o en el .env, se respeta.
+os.environ.setdefault("SECRET_KEY", "clave-solo-para-pruebas-no-usar-en-produccion")
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -9,6 +15,7 @@ from app.infrastructure.database import Base, get_db
 from app.infrastructure.models.orm_models import UserModel
 from app.main import create_app
 from app.presentation.routers import auth_router
+from app.security.tokens import create_access_token
 
 
 @pytest.fixture()
@@ -73,3 +80,33 @@ def second_user(db_session):
     db_session.commit()
     db_session.refresh(user)
     return user
+
+
+@pytest.fixture()
+def admin_user(db_session):
+    user = UserModel(
+        email="admin@tcg.cl",
+        password_hash=hash_password("AdminPass123"),
+        balance=0.0,
+        role="admin",
+        token_version=1,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    return user
+
+
+def _bearer(user) -> dict:
+    token = create_access_token(user.id, user.role)
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def admin_headers(admin_user):
+    return _bearer(admin_user)
+
+
+@pytest.fixture()
+def user_headers(sample_user):
+    return _bearer(sample_user)
