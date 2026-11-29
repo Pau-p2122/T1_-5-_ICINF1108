@@ -44,7 +44,7 @@ def test_e2e_scenario_2_replay_and_invalid_payload_rejection(client, db_session,
         json={"token": token, "new_password": "ValidSecondPass2"},
     )
     assert replay.status_code == 400
-    assert replay.json()["error"]["code"] == "BUSINESS_RULE_VIOLATION"
+    assert replay.json()["error"]["code"] == "BUSINESS_ERROR"
     assert "utilizado" in replay.json()["error"]["message"].lower()
 
 

@@ -1,5 +1,6 @@
 import enum
 from datetime import datetime, timezone
+
 from sqlalchemy import (
     Boolean,
     Column,
@@ -8,8 +9,11 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
-    String,)
+    String,
+    func,
+)
 from sqlalchemy.orm import relationship
+
 from app.infrastructure.database import Base
 
 
@@ -30,6 +34,10 @@ class UserModel(Base):
     role = Column(String, default="collector")
     token_version = Column(Integer, default=1, nullable=False)
     password_changed_at = Column(DateTime(timezone=True), nullable=True)
+    failed_login_attempts = Column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    locked_until = Column(DateTime(timezone=True), nullable=True)
 
     inventory = relationship(
         "UserCardInventoryModel", back_populates="user", cascade="all, delete-orphan"
@@ -47,6 +55,21 @@ class ConsumedResetTokenModel(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
+    )
+
+
+class RefreshTokenModel(Base):
+    __tablename__ = "refresh_tokens"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    token_hash = Column(String, unique=True, index=True, nullable=False)
+    family_id = Column(String, index=True, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    used_at = Column(DateTime(timezone=True), nullable=True)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
 
