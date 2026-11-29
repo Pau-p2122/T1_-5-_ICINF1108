@@ -22,15 +22,28 @@ def _as_utc(value: datetime) -> datetime:
     return value
 
 
+def _reuse_error() -> AuthenticationError:
+    return AuthenticationError(
+        "Sesión revocada por seguridad. Inicia sesión de nuevo.",
+        "REFRESH_TOKEN_REUSED",
+    )
+
+
 class SessionService:
     def __init__(self, db: Session):
         self.tokens = RefreshTokenRepository(db)
         self.users = UserRepository(db)
 
-    def _issue(self, user_id: int, family_id: str) -> str:
+    def _issue(self, user_id: int, family_id: str, commit: bool = True) -> str:
         plain = generate_refresh_token()
         expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_DAYS)
-        self.tokens.create(user_id, hash_refresh_token(plain), family_id, expires_at)
+        self.tokens.create(
+            user_id,
+            hash_refresh_token(plain),
+            family_id,
+            expires_at,
+            commit=commit,
+        )
         return plain
 
     def start(self, user) -> str:
@@ -53,10 +66,7 @@ class SessionService:
         # se revoca toda la sesión.
         if stored.used_at is not None or stored.revoked_at is not None:
             self.tokens.revoke_family(stored.family_id, now)
-            raise AuthenticationError(
-                "Sesión revocada por seguridad. Inicia sesión de nuevo.",
-                "REFRESH_TOKEN_REUSED",
-            )
+            raise _reuse_error()
 
         if _as_utc(stored.expires_at) <= now:
             raise AuthenticationError("Refresh token vencido.", "EXPIRED_REFRESH_TOKEN")
@@ -65,8 +75,17 @@ class SessionService:
         if user is None:
             raise AuthenticationError("Usuario inexistente.", "INVALID_REFRESH_TOKEN")
 
-        self.tokens.mark_used(stored, now)
-        return user, self._issue(user.id, stored.family_id)
+        # Paso atómico: solo una petición puede "ganar" este token. Si otra lo
+        # usó entre la lectura de arriba y este punto, se trata como reutilización.
+        if not self.tokens.claim_for_rotation(stored.id, now):
+            self.tokens.revoke_family(stored.family_id, now)
+            raise _reuse_error()
+
+        # Marcar el viejo y crear el nuevo van en un solo commit: nunca queda
+        # un token gastado sin su reemplazo.
+        new_plain = self._issue(user.id, stored.family_id, commit=False)
+        self.tokens.commit()
+        return user, new_plain
 
     def logout(self, plain: str | None) -> None:
         if not plain:

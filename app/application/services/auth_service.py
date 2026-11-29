@@ -8,7 +8,11 @@ import jwt
 from sqlalchemy.orm import Session
 
 from app.domain.exceptions.business_exceptions import BusinessException
-from app.infrastructure.models.orm_models import ConsumedResetTokenModel, UserModel
+from app.infrastructure.models.orm_models import (
+    ConsumedResetTokenModel,
+    RefreshTokenModel,
+    UserModel,
+)
 from app.security.passwords import hash_password, verify_password
 from app.security.tokens import ISSUER, _secret
 
@@ -160,6 +164,13 @@ class AuthService:
         user.password_hash = hash_password(new_password)
         user.token_version += 1
         user.password_changed_at = now
+               
+        # Cierra todas las sesiones: sus refresh tokens dejan de servir.
+        # Va en el mismo commit que el cambio de clave, así es atómico.
+        self.db.query(RefreshTokenModel).filter(
+            RefreshTokenModel.user_id == user.id,
+            RefreshTokenModel.revoked_at.is_(None),
+        ).update({"revoked_at": now}, synchronize_session=False)
 
         consumed = ConsumedResetTokenModel(
             jti=jti,

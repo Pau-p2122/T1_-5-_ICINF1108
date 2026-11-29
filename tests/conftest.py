@@ -147,7 +147,7 @@ def admin_user(db_session):
 
 
 def _bearer(user) -> dict:
-    token = create_access_token(user.id, user.role)
+    token = create_access_token(user.id, user.role, user.token_version)
     return {"Authorization": f"Bearer {token}"}
 
 

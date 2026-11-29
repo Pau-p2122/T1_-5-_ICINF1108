@@ -24,7 +24,7 @@ router = APIRouter()
 
 def _token_response(user) -> TokenResponse:
     return TokenResponse(
-        access_token=create_access_token(user.id, user.role),
+        access_token=create_access_token(user.id, user.role, user.token_version),
         expires_in=ACCESS_TOKEN_MINUTES * 60,
     )
 
