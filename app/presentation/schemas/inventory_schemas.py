@@ -1,8 +1,5 @@
-from typing import List, Optional
-
-from pydantic import BaseModel, ConfigDict, Field
-
-from app.infrastructure.models.orm_models import CardCondition
+from pydantic import BaseModel, Field
+from typing import Optional, List
 from app.presentation.schemas.card_schemas import CardResponse
 
 

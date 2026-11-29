@@ -2,6 +2,7 @@ from sqlalchemy import asc, desc
 from sqlalchemy.orm import Session
 
 from app.infrastructure.models.orm_models import CardModel, UserCardInventoryModel
+from app.infrastructure.models.orm_models import CardModel
 
 SORT_FIELDS = ["id", "name", "expansion", "rarity", "card_number"]
 

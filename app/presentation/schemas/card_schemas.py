@@ -6,6 +6,7 @@ NAME_MAX = 100
 EXPANSION_MAX = 100
 RARITY_MAX = 50
 CARD_NUMBER_MAX = 20
+from pydantic import BaseModel, Field
 
 
 class CardResponse(BaseModel):
