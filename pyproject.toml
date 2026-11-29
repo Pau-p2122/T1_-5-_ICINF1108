@@ -1,16 +1,18 @@
 [project]
-name = "estudiantes-fastapi"
+name = "tcg-marketplace-api"
 version = "0.1.0"
-description = "CRUD en memoria de estudiantes y sus mascotas con FastAPI"
+description = "API REST para la gestión de cartas coleccionables, inventarios e intercambios"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
     "email-validator>=2.2.0",
     "fastapi>=0.115.0",
     "psycopg2-binary>=2.9.13",
     "psycopg[binary]>=3.3.9",
+    "pyjwt>=2.15.1",
     "python-dotenv>=1.2.3",
     "sqlalchemy>=2.1.8",
     "uvicorn[standard]>=0.30.0",
@@ -18,6 +20,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.8.0",
 ]
 

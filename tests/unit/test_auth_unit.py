@@ -1,9 +1,9 @@
 import pytest
 from pydantic import ValidationError
 
-from app.application.schemas.auth_schemas import ResetPasswordRequest
+from app.presentation.schemas.auth_schemas import ResetPasswordRequest
 from app.domain.exceptions.business_exceptions import BusinessException
-from app.domain.services.auth_service import (
+from app.application.services.auth_service import (
     AuthService,
     MAX_RECOVERY_REQUESTS,
     create_password_reset_jwt,

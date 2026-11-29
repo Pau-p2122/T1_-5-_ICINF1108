@@ -4,7 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.domain.services.auth_service import hash_password
+from app.application.services.auth_service import hash_password
 from app.infrastructure.database import Base, get_db
 from app.infrastructure.models.orm_models import UserModel
 from app.main import create_app
