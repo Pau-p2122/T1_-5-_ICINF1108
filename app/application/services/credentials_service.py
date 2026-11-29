@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.presentation.schemas.auth_schemas import LoginRequest, RegisterRequest
 from app.domain.exceptions.business_exceptions import BusinessException
 from app.infrastructure.repositories.user_repository import UserRepository
-from app.security.passwords import hash_password, verify_password
+from app.security.passwords import hash_password, needs_rehash, verify_password
 
 MAX_FAILED_ATTEMPTS = 5
 LOCK_MINUTES = 15
@@ -66,5 +66,10 @@ class CredentialsService:
 
         if user.failed_login_attempts:
             self.users.reset_login_attempts(user)
+
+        # Si la clave estaba en un formato viejo (por ejemplo, tras recuperar
+        # la contraseña), se convierte a Argon2id al iniciar sesión.
+        if needs_rehash(user.password_hash):
+            self.users.update_password_hash(user, hash_password(data.password))
 
         return user
