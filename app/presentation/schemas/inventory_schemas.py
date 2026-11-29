@@ -1,6 +1,9 @@
+from typing import List, Optional
+
 from pydantic import BaseModel, Field
-from typing import Optional, List
+
 from app.presentation.schemas.card_schemas import CardResponse
+
 
 class UserInventoryAdd(BaseModel):
     card_id: int = Field(..., description="ID de la carta del catálogo general")

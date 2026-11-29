@@ -2,8 +2,8 @@ import pytest
 from pydantic import ValidationError
 
 from app.application.services.auth_service import (
-    AuthService,
     MAX_RECOVERY_REQUESTS,
+    AuthService,
     create_password_reset_jwt,
     decode_password_reset_jwt,
     hash_password,
