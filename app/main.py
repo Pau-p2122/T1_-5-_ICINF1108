@@ -1,13 +1,29 @@
+import os
+
+from dotenv import load_dotenv
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
+from app.presentation.handlers.error_handlers import register_exception_handlers
 from app.presentation.routers.auth_router import router as auth_router
 from app.presentation.routers.card_router import router as card_router
 from app.presentation.routers.inventory_router import router as inventory_router
+from app.presentation.routers.session_router import router as session_router
 from app.presentation.routers.trade_router import router as trade_router
-from app.domain.exceptions.business_exceptions import BusinessException
+
+load_dotenv()
+
+# Lista de orígenes permitidos, separados por coma, en el .env
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS", "http://localhost:3000,http://localhost:5173"
+    ).split(",")
+    if origin.strip()
+]
+
 
 def create_app() -> FastAPI:
     app = FastAPI(
@@ -18,24 +34,12 @@ def create_app() -> FastAPI:
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=ALLOWED_ORIGINS,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
+        expose_headers=["X-CSRF-Token"],
     )
-
-    @app.exception_handler(BusinessException)
-    async def business_exception_handler(request: Request, exc: BusinessException):
-        return JSONResponse(
-            status_code=exc.status_code if hasattr(exc, "status_code") else status.HTTP_400_BAD_REQUEST,
-            content={
-                "error": {
-                    "code": getattr(exc, "code", "BUSINESS_RULE_VIOLATION"),
-                    "message": exc.message,
-                    "details": []
-                }
-            }
-        )
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError):
@@ -45,16 +49,20 @@ def create_app() -> FastAPI:
                 "error": {
                     "code": "VALIDATION_ERROR",
                     "message": "Los datos enviados no cumplen con el esquema o validaciones requeridas",
-                    "details": exc.errors()
+                    "details": exc.errors(),
                 }
-            }
+            },
         )
-    
+
+    register_exception_handlers(app)
+
     app.include_router(auth_router, prefix="/api/v1/auth", tags=["Auth & Users"])
+    app.include_router(session_router, prefix="/api/v1/auth", tags=["Auth & Users"])
     app.include_router(card_router, prefix="/api/v1/cards", tags=["Cards Catalog"])
     app.include_router(inventory_router, prefix="/api/v1/inventory", tags=["User Inventory"])
     app.include_router(trade_router, prefix="/api/v1/trades", tags=["Trades & Market"])
 
     return app
+
 
 app = create_app()
