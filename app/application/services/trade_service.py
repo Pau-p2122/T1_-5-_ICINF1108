@@ -7,9 +7,7 @@ from app.infrastructure.repositories.trade_repository import TradeRepository
 from app.presentation.schemas.trade_schemas import TradeOfferCreate
 
 
-def _get_trade_or_404(
-    repo: TradeRepository, trade_id: int, for_update: bool = False
-):
+def _get_trade_or_404(repo: TradeRepository, trade_id: int, for_update: bool = False):
     trade = repo.get_by_id(trade_id, for_update=for_update)
     if not trade:
         raise HTTPException(

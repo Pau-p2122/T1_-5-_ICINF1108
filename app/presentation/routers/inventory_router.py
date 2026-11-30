@@ -31,9 +31,7 @@ def add_card_to_inventory(
     db: Session = Depends(get_db),
 ):
     """Añade una carta al inventario del usuario autenticado."""
-    return add_card_to_inventory_service(
-        db=db, user_id=current_user.id, data=payload
-    )
+    return add_card_to_inventory_service(db=db, user_id=current_user.id, data=payload)
 
 
 # Debe ir antes de "/{user_id}" para que "me" no se interprete como un id
@@ -54,9 +52,7 @@ def get_user_inventory(
 ):
     """Inventario de un usuario. Solo el dueño o un admin."""
     if user_id != current_user.id and current_user.role != "admin":
-        raise PermissionDeniedError(
-            "No puedes ver el inventario de otro usuario."
-        )
+        raise PermissionDeniedError("No puedes ver el inventario de otro usuario.")
     return get_user_inventory_service(db=db, user_id=user_id)
 
 

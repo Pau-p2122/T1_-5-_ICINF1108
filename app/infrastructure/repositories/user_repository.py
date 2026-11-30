@@ -13,11 +13,7 @@ class UserRepository:
         return self.db.query(UserModel).filter(UserModel.id == user_id).first()
 
     def get_by_email(self, email: str):
-        return (
-            self.db.query(UserModel)
-            .filter(UserModel.email == email.lower())
-            .first()
-        )
+        return self.db.query(UserModel).filter(UserModel.email == email.lower()).first()
 
     def create(self, email: str, password_hash: str, role: str = "collector"):
         user = UserModel(

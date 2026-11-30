@@ -49,7 +49,9 @@ def test_integration_cards_not_found_branches(client, admin_headers):
         ).status_code
         == 404
     )
-    assert client.delete("/api/v1/cards/99999", headers=admin_headers).status_code == 404
+    assert (
+        client.delete("/api/v1/cards/99999", headers=admin_headers).status_code == 404
+    )
 
 
 def test_integration_inventory_and_card_service(

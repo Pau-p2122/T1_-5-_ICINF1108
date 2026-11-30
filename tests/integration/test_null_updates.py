@@ -1,4 +1,9 @@
-CARD = {"name": "Snorlax", "expansion": "Jungle", "rarity": "Rare", "card_number": "11/64"}
+CARD = {
+    "name": "Snorlax",
+    "expansion": "Jungle",
+    "rarity": "Rare",
+    "card_number": "11/64",
+}
 
 
 def _card(client, admin_headers):
@@ -39,7 +44,9 @@ def test_card_update_with_null_keeps_the_stored_value(client, admin_headers):
     assert res.json()["card_number"] == "99/64"
 
 
-def test_inventory_patch_with_only_null_fields_returns_400(client, admin_headers, user_headers):
+def test_inventory_patch_with_only_null_fields_returns_400(
+    client, admin_headers, user_headers
+):
     item_id = _inventory_item(client, admin_headers, user_headers)
     res = client.patch(
         f"/api/v1/inventory/{item_id}",
@@ -50,7 +57,9 @@ def test_inventory_patch_with_only_null_fields_returns_400(client, admin_headers
     assert res.json()["error"]["code"] == "EMPTY_UPDATE"
 
 
-def test_inventory_patch_with_null_keeps_the_stored_value(client, admin_headers, user_headers):
+def test_inventory_patch_with_null_keeps_the_stored_value(
+    client, admin_headers, user_headers
+):
     item_id = _inventory_item(client, admin_headers, user_headers)
     res = client.patch(
         f"/api/v1/inventory/{item_id}",

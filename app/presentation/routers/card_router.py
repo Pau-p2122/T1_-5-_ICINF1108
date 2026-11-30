@@ -48,9 +48,7 @@ def get_cards(
         description="id, name, expansion, rarity o card_number",
         examples=["name"],
     ),
-    sort_order: str = Query(
-        "asc", pattern="^(asc|desc)$", examples=["asc"]
-    ),
+    sort_order: str = Query("asc", pattern="^(asc|desc)$", examples=["asc"]),
     service: CardService = Depends(get_card_service),
 ):
     """Lista cartas con paginación (total, limit, offset, items), filtros y orden (público)."""
@@ -74,9 +72,7 @@ def get_card_by_id(
     return service.get_card_by_id(card_id)
 
 
-@router.put(
-    "/{card_id}", response_model=CardResponse, dependencies=[admin_only]
-)
+@router.put("/{card_id}", response_model=CardResponse, dependencies=[admin_only])
 def update_card(
     card_id: int,
     payload: CardUpdate,

@@ -47,7 +47,9 @@ def test_token_with_current_version_is_accepted(client, sample_user, user_header
     assert client.get("/api/v1/auth/me", headers=user_headers).status_code == 200
 
 
-def test_token_with_stale_version_is_rejected(client, db_session, sample_user, user_headers):
+def test_token_with_stale_version_is_rejected(
+    client, db_session, sample_user, user_headers
+):
     assert client.get("/api/v1/auth/me", headers=user_headers).status_code == 200
     sample_user.token_version += 1
     db_session.commit()
@@ -60,7 +62,9 @@ def test_token_with_stale_version_is_rejected(client, db_session, sample_user, u
 def test_token_issued_after_the_bump_is_accepted(client, db_session, sample_user):
     sample_user.token_version += 1
     db_session.commit()
-    fresh = tokens.create_access_token(sample_user.id, sample_user.role, sample_user.token_version)
+    fresh = tokens.create_access_token(
+        sample_user.id, sample_user.role, sample_user.token_version
+    )
     assert client.get("/api/v1/auth/me", headers=_bearer(fresh)).status_code == 200
 
 
@@ -96,7 +100,9 @@ def test_password_reset_revokes_refresh_tokens(client, db_session):
         ).status_code
         == 201
     )
-    login = client.post("/api/v1/auth/login", json={"email": EMAIL, "password": PASSWORD})
+    login = client.post(
+        "/api/v1/auth/login", json={"email": EMAIL, "password": PASSWORD}
+    )
     assert login.status_code == 200
     csrf = login.headers["x-csrf-token"]
 
@@ -112,9 +118,9 @@ def test_login_with_new_password_works_after_reset(client, db_session):
     client.post("/api/v1/auth/register", json={"email": EMAIL, "password": PASSWORD})
     _reset_password(db_session, EMAIL)
 
-    res = client.post("/api/v1/auth/login", json={"email": EMAIL, "password": NEW_PASSWORD})
-    assert res.status_code == 200
-    me = client.get(
-        "/api/v1/auth/me", headers=_bearer(res.json()["access_token"])
+    res = client.post(
+        "/api/v1/auth/login", json={"email": EMAIL, "password": NEW_PASSWORD}
     )
+    assert res.status_code == 200
+    me = client.get("/api/v1/auth/me", headers=_bearer(res.json()["access_token"]))
     assert me.status_code == 200

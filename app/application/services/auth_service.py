@@ -17,7 +17,7 @@ from app.infrastructure.models.orm_models import (
     RefreshTokenModel,
     UserModel,
 )
-from app.security.passwords import hash_password, verify_password
+from app.security.passwords import hash_password
 from app.security.tokens import ISSUER, _secret
 
 logger = logging.getLogger(__name__)
@@ -28,11 +28,10 @@ ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 MAX_RECOVERY_REQUESTS = 3
 RATE_LIMIT_WINDOW_SECONDS = 60
 
-GENERIC_RECOVERY_MESSAGE = (
-    "Si el correo está registrado, recibirás instrucciones para restablecer tu contraseña."
-)
+GENERIC_RECOVERY_MESSAGE = "Si el correo está registrado, recibirás instrucciones para restablecer tu contraseña."
 
 ResetTokenSender = Callable[[str, str], None]
+
 
 def _default_reset_token_sender(email: str, token: str) -> None:
     """Entrega el token de recuperación vía SMTP si está configurado, o a un archivo outbox local."""
@@ -70,7 +69,10 @@ def _default_reset_token_sender(email: str, token: str) -> None:
     with outbox_path.open("a", encoding="utf-8") as fh:
         fh.write(f"{now_iso} | email={email} | token={token}\n")
 
-    logger.info("Password reset token written to outbox (%s) for %s", outbox_path, email)
+    logger.info(
+        "Password reset token written to outbox (%s) for %s", outbox_path, email
+    )
+
 
 def create_password_reset_jwt(
     user_id: int,
@@ -112,7 +114,9 @@ def decode_password_reset_jwt(token: str) -> dict:
         raise BusinessException("Token de recuperación inválido.") from exc
 
     if payload.get("purpose") != RESET_TOKEN_PURPOSE:
-        raise BusinessException("El token no tiene permiso para restablecer contraseña.")
+        raise BusinessException(
+            "El token no tiene permiso para restablecer contraseña."
+        )
 
     if not payload.get("sub") or not payload.get("jti"):
         raise BusinessException("El token está incompleto.")
@@ -154,9 +158,7 @@ class AuthService:
         self._check_rate_limit(normalized_email)
 
         user = (
-            self.db.query(UserModel)
-            .filter(UserModel.email == normalized_email)
-            .first()
+            self.db.query(UserModel).filter(UserModel.email == normalized_email).first()
         )
         reset_token: Optional[str] = None
         if user:
