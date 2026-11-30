@@ -111,3 +111,58 @@ jobs:
           path: tcg-image.tar
           retention-days: 3
           if-no-files-found: error
+
+
+  publish:
+    name: Publish Image to GHCR
+
+    needs: [quality, tests, docker]
+
+    # Deshabilitado hasta completar todos los controles.
+    if: ${{ false }}
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Download Docker image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tcg-image-${{ github.sha }}
+          path: .
+
+      - name: Load Docker image
+        run: docker load -i tcg-image.tar
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" \
+            --password-stdin
+
+      - name: Tag Docker image
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          IMAGE="ghcr.io/$OWNER/tcg-marketplace-api"
+
+          docker tag \
+            tcg-marketplace-api:${{ github.sha }} \
+            "$IMAGE:${{ github.sha }}"
+
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Publish Docker image
+        run: docker push "$IMAGE:${{ github.sha }}"
+
+      - name: Record published image
+        run: |
+          echo "## Published image" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Image: $IMAGE:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
+          docker image inspect \
+            --format='{{index .RepoDigests 0}}' \
+            "$IMAGE:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
