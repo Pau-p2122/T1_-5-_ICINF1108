@@ -166,3 +166,27 @@ jobs:
           docker image inspect \
             --format='{{index .RepoDigests 0}}' \
             "$IMAGE:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
+
+
+
+  deploy:
+    name: Deploy to Kubero UCT
+
+    needs: [publish]
+
+    # Deshabilitado hasta completar los controles.
+    if: ${{ false }}
+
+    runs-on: ubuntu-latest
+
+    environment:
+      name: production
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Deployment not configured
+        run: |
+          echo "Kubero UCT deployment is not configured."
+          exit 1
