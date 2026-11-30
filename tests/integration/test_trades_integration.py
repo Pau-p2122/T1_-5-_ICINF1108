@@ -6,7 +6,9 @@ def _headers_for(user) -> dict:
     return {"Authorization": f"Bearer {create_access_token(user.id, user.role)}"}
 
 
-def _create_inventory_card(db_session, user_id: int, name: str, is_for_trade: bool = True):
+def _create_inventory_card(
+    db_session, user_id: int, name: str, is_for_trade: bool = True
+):
     card = CardModel(
         name=name,
         expansion="Base Set",
@@ -32,7 +34,9 @@ def test_create_list_get_and_accept_trade_transfers_ownership(
     client, db_session, sample_user, second_user, user_headers
 ):
     sender_item = _create_inventory_card(db_session, sample_user.id, "Bulbasaur", True)
-    receiver_item = _create_inventory_card(db_session, second_user.id, "Charmander", True)
+    receiver_item = _create_inventory_card(
+        db_session, second_user.id, "Charmander", True
+    )
     receiver_headers = _headers_for(second_user)
 
     create_res = client.post(
@@ -113,7 +117,9 @@ def test_reject_and_cancel_trade_permissions_and_states(
     client, db_session, sample_user, second_user, user_headers
 ):
     sender_item_1 = _create_inventory_card(db_session, sample_user.id, "Onix", True)
-    receiver_item_1 = _create_inventory_card(db_session, second_user.id, "Geodude", True)
+    receiver_item_1 = _create_inventory_card(
+        db_session, second_user.id, "Geodude", True
+    )
     receiver_headers = _headers_for(second_user)
 
     offer_1 = client.post(
@@ -122,7 +128,10 @@ def test_reject_and_cancel_trade_permissions_and_states(
             "receiver_id": second_user.id,
             "items": [
                 {"inventory_item_id": sender_item_1.id, "is_offered_by_sender": True},
-                {"inventory_item_id": receiver_item_1.id, "is_offered_by_sender": False},
+                {
+                    "inventory_item_id": receiver_item_1.id,
+                    "is_offered_by_sender": False,
+                },
             ],
         },
         headers=user_headers,
@@ -143,7 +152,9 @@ def test_reject_and_cancel_trade_permissions_and_states(
 
     # Segunda oferta para probar cancelación por el emisor
     sender_item_2 = _create_inventory_card(db_session, sample_user.id, "Psyduck", True)
-    receiver_item_2 = _create_inventory_card(db_session, second_user.id, "Slowpoke", True)
+    receiver_item_2 = _create_inventory_card(
+        db_session, second_user.id, "Slowpoke", True
+    )
 
     offer_2 = client.post(
         "/api/v1/trades/",
@@ -151,7 +162,10 @@ def test_reject_and_cancel_trade_permissions_and_states(
             "receiver_id": second_user.id,
             "items": [
                 {"inventory_item_id": sender_item_2.id, "is_offered_by_sender": True},
-                {"inventory_item_id": receiver_item_2.id, "is_offered_by_sender": False},
+                {
+                    "inventory_item_id": receiver_item_2.id,
+                    "is_offered_by_sender": False,
+                },
             ],
         },
         headers=user_headers,

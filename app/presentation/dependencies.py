@@ -37,9 +37,7 @@ def get_current_user(
 
     user = UserRepository(db).get_by_id(int(payload["sub"]))
     if user is None:
-        raise AuthenticationError(
-            "El usuario del token ya no existe.", "INVALID_TOKEN"
-        )
+        raise AuthenticationError("El usuario del token ya no existe.", "INVALID_TOKEN")
 
     # Si cambió la contraseña (token_version subió), los access tokens
     # anteriores dejan de servir al instante, aunque no hayan vencido.

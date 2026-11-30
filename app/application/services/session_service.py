@@ -58,7 +58,9 @@ class SessionService:
 
         stored = self.tokens.get_by_hash(hash_refresh_token(plain))
         if stored is None:
-            raise AuthenticationError("Refresh token inválido.", "INVALID_REFRESH_TOKEN")
+            raise AuthenticationError(
+                "Refresh token inválido.", "INVALID_REFRESH_TOKEN"
+            )
 
         now = datetime.now(timezone.utc)
 

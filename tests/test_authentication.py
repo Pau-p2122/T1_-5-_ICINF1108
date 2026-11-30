@@ -198,7 +198,9 @@ def test_me_with_expired_token_returns_401(client, sample_user):
 
 
 def test_me_with_wrong_signature_returns_401(client, sample_user):
-    forged = _forge_token(key="otra-clave-distinta-de-64-caracteres-" * 2, sub=str(sample_user.id))
+    forged = _forge_token(
+        key="otra-clave-distinta-de-64-caracteres-" * 2, sub=str(sample_user.id)
+    )
     _assert_error_format(
         client.get("/api/v1/auth/me", headers=_bearer(forged)), 401, "INVALID_TOKEN"
     )
@@ -261,7 +263,9 @@ def test_refresh_with_stale_csrf_returns_403(client):
     login = _register_and_login(client)
     old_csrf = login.headers["x-csrf-token"]
     assert (
-        client.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": old_csrf}).status_code
+        client.post(
+            "/api/v1/auth/refresh", headers={"X-CSRF-Token": old_csrf}
+        ).status_code
         == 200
     )
     _assert_error_format(
@@ -386,7 +390,9 @@ def test_expired_refresh_token_is_rejected(db_session, sample_user):
 
 # ------------------------------------------------------------- permisos
 def test_create_card_without_token_returns_401(client):
-    _assert_error_format(client.post("/api/v1/cards/", json=CARD), 401, "UNAUTHENTICATED")
+    _assert_error_format(
+        client.post("/api/v1/cards/", json=CARD), 401, "UNAUTHENTICATED"
+    )
 
 
 def test_create_card_as_collector_returns_403(client, user_headers):
@@ -395,18 +401,28 @@ def test_create_card_as_collector_returns_403(client, user_headers):
 
 
 def test_create_card_as_admin_returns_201(client, admin_headers):
-    assert client.post("/api/v1/cards/", json=CARD, headers=admin_headers).status_code == 201
+    assert (
+        client.post("/api/v1/cards/", json=CARD, headers=admin_headers).status_code
+        == 201
+    )
 
 
-def test_update_and_delete_card_as_collector_return_403(client, admin_headers, user_headers):
-    card_id = client.post("/api/v1/cards/", json=CARD, headers=admin_headers).json()["id"]
+def test_update_and_delete_card_as_collector_return_403(
+    client, admin_headers, user_headers
+):
+    card_id = client.post("/api/v1/cards/", json=CARD, headers=admin_headers).json()[
+        "id"
+    ]
     assert (
         client.put(
             f"/api/v1/cards/{card_id}", json={"rarity": "Common"}, headers=user_headers
         ).status_code
         == 403
     )
-    assert client.delete(f"/api/v1/cards/{card_id}", headers=user_headers).status_code == 403
+    assert (
+        client.delete(f"/api/v1/cards/{card_id}", headers=user_headers).status_code
+        == 403
+    )
 
 
 def test_update_and_delete_card_without_token_return_401(client):
@@ -418,12 +434,20 @@ def test_list_cards_is_public(client):
     assert client.get("/api/v1/cards/").status_code == 200
 
 
-def test_role_is_read_from_database_not_from_token(client, db_session, admin_user, admin_headers):
-    assert client.post("/api/v1/cards/", json=CARD, headers=admin_headers).status_code == 201
+def test_role_is_read_from_database_not_from_token(
+    client, db_session, admin_user, admin_headers
+):
+    assert (
+        client.post("/api/v1/cards/", json=CARD, headers=admin_headers).status_code
+        == 201
+    )
     # Le quitan el rol de admin, pero su token sigue vigente
     admin_user.role = "collector"
     db_session.commit()
-    assert client.post("/api/v1/cards/", json=CARD, headers=admin_headers).status_code == 403
+    assert (
+        client.post("/api/v1/cards/", json=CARD, headers=admin_headers).status_code
+        == 403
+    )
 
 
 def test_inventory_without_token_returns_401(client, sample_user):
@@ -435,7 +459,9 @@ def test_inventory_without_token_returns_401(client, sample_user):
 def test_user_can_read_own_inventory(client, sample_user, user_headers):
     assert client.get("/api/v1/inventory/me", headers=user_headers).status_code == 200
     assert (
-        client.get(f"/api/v1/inventory/{sample_user.id}", headers=user_headers).status_code
+        client.get(
+            f"/api/v1/inventory/{sample_user.id}", headers=user_headers
+        ).status_code
         == 200
     )
 
@@ -458,4 +484,9 @@ def test_trades_without_token_return_401(client):
 def test_user_id_in_query_string_is_not_used_as_identity(client):
     # Antes el usuario viajaba como ?current_user_id=1; ahora se ignora
     assert client.post("/api/v1/trades/1/accept?current_user_id=1").status_code == 401
-    assert client.post("/api/v1/inventory/?current_user_id=1", json={"card_id": 1}).status_code == 401
+    assert (
+        client.post(
+            "/api/v1/inventory/?current_user_id=1", json={"card_id": 1}
+        ).status_code
+        == 401
+    )

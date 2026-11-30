@@ -56,7 +56,12 @@ def test_total_reflects_filters(client, admin_headers):
 
 def test_sorting_descending_by_name(client, admin_headers):
     _seed_cards(client, admin_headers, 3)
-    names = [c["name"] for c in client.get("/api/v1/cards/?sort_by=name&sort_order=desc").json()["items"]]
+    names = [
+        c["name"]
+        for c in client.get("/api/v1/cards/?sort_by=name&sort_order=desc").json()[
+            "items"
+        ]
+    ]
     assert names == sorted(names, reverse=True)
 
 

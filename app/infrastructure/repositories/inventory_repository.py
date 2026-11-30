@@ -7,7 +7,6 @@ from app.infrastructure.models.orm_models import (
     UserCardInventoryModel,
     UserModel,
 )
-from app.infrastructure.models.orm_models import CardModel, UserCardInventoryModel
 from app.presentation.schemas.inventory_schemas import UserInventoryAdd
 
 

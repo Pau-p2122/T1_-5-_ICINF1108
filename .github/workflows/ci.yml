@@ -1,16 +1,10 @@
-
 name: CI - TCG Marketplace
 
 on:
   push:
-    branches:
-      - main
-      - Paula
-
+    branches: [main, Paula]
   pull_request:
-    branches:
-      - main
-
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -20,90 +14,98 @@ jobs:
   quality:
     name: Code Quality
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: "0.13.10"
           python-version: "3.13"
           enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --locked
-
+      - run: uv sync --locked
       - name: Check linting
-        continue-on-error: true
         run: uv run --locked ruff check .
-
       - name: Check formatting
-        continue-on-error: true
         run: uv run --locked ruff format --check .
 
   tests:
     name: Automated Tests
     runs-on: ubuntu-latest
-
     env:
       DATABASE_URL: "sqlite://"
       SECRET_KEY: "ci-test-key-not-for-production-1234567890"
       RUN_MIGRATIONS: "1"
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: "0.13.10"
           python-version: "3.13"
           enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --locked
-
+      - run: uv sync --locked
       - name: Run tests and coverage
         run: uv run --locked python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=85 -rs
 
-
+  postgres_tests:
+    name: PostgreSQL Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tcg_test_user
+          POSTGRES_PASSWORD: tcg_ci_test_password
+          POSTGRES_DB: tcg_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tcg_test_user -d tcg_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: "postgresql+psycopg://tcg_test_user:tcg_ci_test_password@127.0.0.1:5432/tcg_test"
+      TEST_DATABASE_URL: "postgresql+psycopg://tcg_test_user:tcg_ci_test_password@127.0.0.1:5432/tcg_test"
+      SECRET_KEY: "ci-test-key-not-for-production-1234567890"
+      RUN_MIGRATIONS: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.10"
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Apply database migrations
+        run: uv run --locked python -m alembic upgrade head
+      - name: Verify database connection
+        run: |
+          uv run --locked python -c "from app.infrastructure.database import engine; from sqlalchemy import text; assert engine.dialect.name == 'postgresql'; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
+      - name: Run PostgreSQL integration tests
+        run: uv run --locked python -m pytest tests/integration -v -rs --junitxml=pg-results.xml
+      - name: Reject skipped PostgreSQL tests
+        run: |
+          python -c "import xml.etree.ElementTree as E; root=E.parse('pg-results.xml'); assert not root.findall('.//skipped'), 'PostgreSQL tests were skipped'"
 
   docker:
     name: Docker Build
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
+      - uses: actions/checkout@v6
       - name: Build Docker image
         run: |
           docker build \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \
             --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
-            -t tcg-marketplace-api:${{ github.sha }} \
-            .
-
+            -t tcg-marketplace-api:${{ github.sha }} .
       - name: Verify Docker image
-        run: |
-          docker image inspect \
-            tcg-marketplace-api:${{ github.sha }}
-
+        run: docker image inspect tcg-marketplace-api:${{ github.sha }}
       - name: Record build information
         run: |
           echo "## Docker Build" >> "$GITHUB_STEP_SUMMARY"
           echo "- Commit: ${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- Image: tcg-marketplace-api:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
-
       - name: Export Docker image
-        run: |
-          docker save \
-            -o tcg-image.tar \
-            tcg-marketplace-api:${{ github.sha }}
-
+        run: docker save -o tcg-image.tar tcg-marketplace-api:${{ github.sha }}
       - name: Upload Docker image artifact
         uses: actions/upload-artifact@v4
         with:
@@ -112,134 +114,140 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-
-  publish:
-    name: Publish Image to GHCR
-
-    needs: [quality, tests, postgres_tests, docker]
-
-    # Deshabilitado hasta completar todos los controles.
-    if: ${{ false }}
-
+  e2e:
+    name: End-to-End Tests
+    needs: [docker]
     runs-on: ubuntu-latest
-
-    permissions:
-      contents: read
-      packages: write
-
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tcg_e2e_user
+          POSTGRES_PASSWORD: tcg_e2e_password
+          POSTGRES_DB: tcg_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tcg_e2e_user -d tcg_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
+    env:
+      DATABASE_URL: "postgresql+psycopg://tcg_e2e_user:tcg_e2e_password@127.0.0.1:5432/tcg_e2e"
+      SECRET_KEY: "ci-e2e-key-not-for-production-1234567890"
+      COOKIE_SECURE: "false"
+      SMTP_HOST: "127.0.0.1"
+      SMTP_PORT: "1025"
+      SMTP_TLS: "0"
+      SMTP_FROM: "no-reply@tcg.cl"
+      E2E_BASE_URL: "http://127.0.0.1:3000"
+      E2E_MAIL_URL: "http://127.0.0.1:8025"
+      E2E_ADMIN_EMAIL: "admin-e2e@tcg.cl"
+      E2E_ADMIN_PASSWORD: "E2eAdminPass123!"
     steps:
-      - name: Download Docker image artifact
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.10"
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Apply migrations
+        run: uv run --locked python -m alembic upgrade head
+      - name: Create isolated E2E admin
+        run: |
+          uv run --locked python - <<'PY'
+          import os
+          from app.infrastructure.database import SessionLocal
+          from app.infrastructure.models.orm_models import UserModel
+          from app.security.passwords import hash_password
+          with SessionLocal() as db:
+              db.add(UserModel(email=os.environ['E2E_ADMIN_EMAIL'], password_hash=hash_password(os.environ['E2E_ADMIN_PASSWORD']), role='admin', token_version=1))
+              db.commit()
+          PY
+      - uses: actions/download-artifact@v4
         with:
           name: tcg-image-${{ github.sha }}
           path: .
+      - name: Run built Docker image
+        run: |
+          docker load -i tcg-image.tar
+          docker run -d --name tcg-e2e-api --network host \
+            --user 10001:10001 --read-only --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -e DATABASE_URL -e SECRET_KEY -e COOKIE_SECURE \
+            -e SMTP_HOST -e SMTP_PORT -e SMTP_TLS -e SMTP_FROM \
+            tcg-marketplace-api:${{ github.sha }}
+      - name: Wait for HTTP and mail service
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/openapi.json >/dev/null && curl -fsS http://127.0.0.1:8025/api/v1/messages >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Run three external HTTP scenarios
+        run: uv run --locked python -m pytest tests/e2e -v -rs --junitxml=e2e-results.xml
+      - name: Require all E2E scenarios
+        run: |
+          python -c "import xml.etree.ElementTree as E; root=E.parse('e2e-results.xml'); assert len(root.findall('.//testcase')) >= 3 and not root.findall('.//skipped'), 'Required E2E scenarios missing or skipped'"
+      - name: Show API logs on failure
+        if: failure()
+        run: docker logs tcg-e2e-api || true
+      - name: Remove test container
+        if: always()
+        run: docker rm -f tcg-e2e-api || true
 
-      - name: Load Docker image
-        run: docker load -i tcg-image.tar
-
+  publish:
+    name: Publish Image to GHCR
+    needs: [quality, tests, postgres_tests, docker, e2e]
+    # Disabled until all required checks have been verified.
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tcg-image-${{ github.sha }}
+          path: .
+      - run: docker load -i tcg-image.tar
       - name: Log in to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          echo "$GHCR_TOKEN" | docker login ghcr.io \
-            -u "${{ github.actor }}" \
-            --password-stdin
-
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Tag Docker image
         run: |
           OWNER="${GITHUB_REPOSITORY_OWNER,,}"
           IMAGE="ghcr.io/$OWNER/tcg-marketplace-api"
-
-          docker tag \
-            tcg-marketplace-api:${{ github.sha }} \
-            "$IMAGE:${{ github.sha }}"
-
+          docker tag tcg-marketplace-api:${{ github.sha }} "$IMAGE:${{ github.sha }}"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-
       - name: Publish Docker image
         run: docker push "$IMAGE:${{ github.sha }}"
-
       - name: Record published image
         run: |
           echo "## Published image" >> "$GITHUB_STEP_SUMMARY"
           echo "- Image: $IMAGE:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
-          docker image inspect \
-            --format='{{index .RepoDigests 0}}' \
-            "$IMAGE:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
-
-
+          docker image inspect --format='{{index .RepoDigests 0}}' "$IMAGE:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     name: Deploy to Kubero UCT
-
     needs: [publish]
-
-    # Deshabilitado hasta completar los controles.
     if: ${{ false }}
-
     runs-on: ubuntu-latest
-
     environment:
       name: production
-
     permissions:
       contents: read
-
     steps:
       - name: Deployment not configured
         run: |
           echo "Kubero UCT deployment is not configured."
           exit 1
-
-  postgres_tests:
-    name: PostgreSQL Integration Tests
-    runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgres:17
-
-        env:
-          POSTGRES_USER: tcg_test_user
-          POSTGRES_PASSWORD: tcg_ci_test_password
-          POSTGRES_DB: tcg_test
-
-        ports:
-          - 5432:5432
-
-        options: >-
-          --health-cmd "pg_isready -U tcg_test_user -d tcg_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
-    env:
-      DATABASE_URL: "postgresql+psycopg://tcg_test_user:tcg_ci_test_password@127.0.0.1:5432/tcg_test"
-      TEST_DATABASE_URL: "postgresql+psycopg://tcg_test_user:tcg_ci_test_password@127.0.0.1:5432/tcg_test"
-      SECRET_KEY: "ci-test-key-not-for-production-1234567890"
-      RUN_MIGRATIONS: "1"
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
-        with:
-          version: "0.13.10"
-          python-version: "3.13"
-          enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --locked
-
-      - name: Apply database migrations
-        run: uv run --locked python -m alembic upgrade head
-
-      - name: Verify database connection
-        run: |
-          uv run --locked python -c "from app.infrastructure.database import engine; from sqlalchemy import text; assert engine.dialect.name == 'postgresql'; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
-
-      - name: Run PostgreSQL integration tests
-        run: |
-          uv run --locked python -m pytest tests/integration -v -rs

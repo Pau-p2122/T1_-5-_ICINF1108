@@ -6,11 +6,10 @@ from app.application.services.auth_service import (
     AuthService,
     create_password_reset_jwt,
     decode_password_reset_jwt,
-    hash_password,
-    verify_password,
 )
 from app.domain.exceptions.business_exceptions import BusinessException
 from app.presentation.schemas.auth_schemas import ResetPasswordRequest
+from app.security.passwords import hash_password, verify_password
 
 
 def test_unit_hash_and_verify_password():

@@ -40,8 +40,12 @@ def test_concurrent_accept_trade_on_postgresql():
             role="collector",
             token_version=1,
         )
-        card_a = CardModel(name="PG Card A", expansion="Set 1", rarity="Rare", card_number="1/10")
-        card_b = CardModel(name="PG Card B", expansion="Set 1", rarity="Rare", card_number="2/10")
+        card_a = CardModel(
+            name="PG Card A", expansion="Set 1", rarity="Rare", card_number="1/10"
+        )
+        card_b = CardModel(
+            name="PG Card B", expansion="Set 1", rarity="Rare", card_number="2/10"
+        )
         setup_db.add_all([sender, receiver, card_a, card_b])
         setup_db.flush()
 
@@ -92,7 +96,9 @@ def test_concurrent_accept_trade_on_postgresql():
     def _attempt():
         with SessionLocal() as worker_db:
             try:
-                accept_trade_service(worker_db, trade_id=trade_id, current_user_id=receiver_id)
+                accept_trade_service(
+                    worker_db, trade_id=trade_id, current_user_id=receiver_id
+                )
                 return "ok"
             except Exception as exc:
                 return f"err:{getattr(exc, 'status_code', type(exc).__name__)}"
@@ -105,9 +111,15 @@ def test_concurrent_accept_trade_on_postgresql():
         assert len([r for r in results if r.startswith("err:")]) == 1
 
         with SessionLocal() as verify_db:
-            final_trade = verify_db.query(TradeOfferModel).filter_by(id=trade_id).first()
-            final_a = verify_db.query(UserCardInventoryModel).filter_by(id=item_a_id).first()
-            final_b = verify_db.query(UserCardInventoryModel).filter_by(id=item_b_id).first()
+            final_trade = (
+                verify_db.query(TradeOfferModel).filter_by(id=trade_id).first()
+            )
+            final_a = (
+                verify_db.query(UserCardInventoryModel).filter_by(id=item_a_id).first()
+            )
+            final_b = (
+                verify_db.query(UserCardInventoryModel).filter_by(id=item_b_id).first()
+            )
             assert final_trade.status == "ACCEPTED"
             assert final_a.user_id == receiver_id
             assert final_b.user_id != receiver_id
@@ -116,11 +128,15 @@ def test_concurrent_accept_trade_on_postgresql():
             cleanup_db.query(TradeOfferItemModel).filter(
                 TradeOfferItemModel.trade_offer_id == trade_id
             ).delete()
-            cleanup_db.query(TradeOfferModel).filter(TradeOfferModel.id == trade_id).delete()
+            cleanup_db.query(TradeOfferModel).filter(
+                TradeOfferModel.id == trade_id
+            ).delete()
             cleanup_db.query(UserCardInventoryModel).filter(
                 UserCardInventoryModel.id.in_([item_a_id, item_b_id])
             ).delete()
-            cleanup_db.query(CardModel).filter(CardModel.name.in_(["PG Card A", "PG Card B"])).delete()
+            cleanup_db.query(CardModel).filter(
+                CardModel.name.in_(["PG Card A", "PG Card B"])
+            ).delete()
             cleanup_db.query(UserModel).filter(
                 UserModel.email.in_(["pg_sender@tcg.cl", "pg_receiver@tcg.cl"])
             ).delete()

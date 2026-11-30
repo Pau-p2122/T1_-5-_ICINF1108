@@ -9,7 +9,9 @@ CARD = {
 
 
 def _create(client, admin_headers, **overrides):
-    return client.post("/api/v1/cards/", json={**CARD, **overrides}, headers=admin_headers)
+    return client.post(
+        "/api/v1/cards/", json={**CARD, **overrides}, headers=admin_headers
+    )
 
 
 def test_get_missing_card_returns_uniform_404(client):
@@ -62,7 +64,9 @@ def test_delete_card_in_inventory_returns_409(client, admin_headers, user_header
         ("card_number", "x" * 21),
     ],
 )
-def test_create_card_rejects_empty_or_too_long_fields(client, admin_headers, field, value):
+def test_create_card_rejects_empty_or_too_long_fields(
+    client, admin_headers, field, value
+):
     res = _create(client, admin_headers, **{field: value})
     assert res.status_code == 422
     assert res.json()["error"]["code"] == "VALIDATION_ERROR"
@@ -71,7 +75,9 @@ def test_create_card_rejects_empty_or_too_long_fields(client, admin_headers, fie
 def test_update_card_rejects_empty_or_too_long_fields(client, admin_headers):
     card_id = _create(client, admin_headers).json()["id"]
     for payload in ({"name": ""}, {"rarity": "x" * 51}, {"card_number": "   "}):
-        res = client.put(f"/api/v1/cards/{card_id}", json=payload, headers=admin_headers)
+        res = client.put(
+            f"/api/v1/cards/{card_id}", json=payload, headers=admin_headers
+        )
         assert res.status_code == 422
 
 

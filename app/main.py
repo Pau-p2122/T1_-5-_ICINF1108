@@ -55,7 +55,9 @@ def create_app() -> FastAPI:
     )
 
     @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ):
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={
@@ -68,15 +70,17 @@ def create_app() -> FastAPI:
         )
 
     register_exception_handlers(app)
-    
+
     @app.get("/health", tags=["Health"])
     def health_check():
-         return {"status": "ok"}
+        return {"status": "ok"}
 
     app.include_router(auth_router, prefix="/api/v1/auth", tags=["Auth & Users"])
     app.include_router(session_router, prefix="/api/v1/auth", tags=["Auth & Users"])
     app.include_router(card_router, prefix="/api/v1/cards", tags=["Cards Catalog"])
-    app.include_router(inventory_router, prefix="/api/v1/inventory", tags=["User Inventory"])
+    app.include_router(
+        inventory_router, prefix="/api/v1/inventory", tags=["User Inventory"]
+    )
     app.include_router(trade_router, prefix="/api/v1/trades", tags=["Trades & Market"])
 
     return app
