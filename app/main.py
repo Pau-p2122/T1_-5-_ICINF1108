@@ -68,6 +68,10 @@ def create_app() -> FastAPI:
         )
 
     register_exception_handlers(app)
+    
+    @app.get("/health", tags=["Health"])
+    def health_check():
+         return {"status": "ok"}
 
     app.include_router(auth_router, prefix="/api/v1/auth", tags=["Auth & Users"])
     app.include_router(session_router, prefix="/api/v1/auth", tags=["Auth & Users"])
