@@ -69,6 +69,7 @@ jobs:
       - name: Run tests and coverage
         run: uv run --locked python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=85 -rs
 
+
   docker:
     name: Docker Build
     runs-on: ubuntu-latest
@@ -78,4 +79,19 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Build Docker image
-        run: docker build -t tcg-marketplace-api:ci .
+        run: |
+          docker build \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            -t tcg-marketplace-api:${{ github.sha }} \
+            .
+
+      - name: Verify Docker image
+        run: |
+          docker image inspect \
+            tcg-marketplace-api:${{ github.sha }}
+
+      - name: Record build information
+        run: |
+          echo "## Docker Build" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Commit: ${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Image: tcg-marketplace-api:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
