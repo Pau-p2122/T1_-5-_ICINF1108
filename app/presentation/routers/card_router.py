@@ -4,9 +4,9 @@ from app.application.services.card_service import CardService
 from app.presentation.dependencies import get_card_service, require_roles
 from app.presentation.schemas.card_schemas import (
     CardCreate,
-    CardListResponse,
     CardResponse,
     CardUpdate,
+    PaginatedCardsResponse,
 )
 
 router = APIRouter(tags=["Cards Catalog"])
@@ -28,7 +28,7 @@ def create_card(
     return service.create_card(payload)
 
 
-@router.get("/", response_model=CardListResponse)
+@router.get("/", response_model=PaginatedCardsResponse)
 def get_cards(
     skip: int = Query(0, ge=0, description="Registros a omitir"),
     limit: int = Query(10, ge=1, le=100, description="Registros por página"),
@@ -39,7 +39,7 @@ def get_cards(
     sort_order: str = Query("asc", pattern="^(asc|desc)$"),
     service: CardService = Depends(get_card_service),
 ):
-    """Lista cartas con paginación, filtro y ordenamiento (público)."""
+    """Lista cartas con paginación (total, limit, offset, items), filtros y orden (público)."""
     return service.get_filtered_cards(
         skip=skip,
         limit=limit,
