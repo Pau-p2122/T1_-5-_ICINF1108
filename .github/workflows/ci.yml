@@ -116,7 +116,7 @@ jobs:
   publish:
     name: Publish Image to GHCR
 
-    needs: [quality, tests, docker]
+    needs: [quality, tests, postgres_tests, docker]
 
     # Deshabilitado hasta completar todos los controles.
     if: ${{ false }}
@@ -190,3 +190,56 @@ jobs:
         run: |
           echo "Kubero UCT deployment is not configured."
           exit 1
+
+  postgres_tests:
+    name: PostgreSQL Integration Tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+
+        env:
+          POSTGRES_USER: tcg_test_user
+          POSTGRES_PASSWORD: tcg_ci_test_password
+          POSTGRES_DB: tcg_test
+
+        ports:
+          - 5432:5432
+
+        options: >-
+          --health-cmd "pg_isready -U tcg_test_user -d tcg_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: "postgresql+psycopg://tcg_test_user:tcg_ci_test_password@127.0.0.1:5432/tcg_test"
+      TEST_DATABASE_URL: "postgresql+psycopg://tcg_test_user:tcg_ci_test_password@127.0.0.1:5432/tcg_test"
+      SECRET_KEY: "ci-test-key-not-for-production-1234567890"
+      RUN_MIGRATIONS: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.13.10"
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Apply database migrations
+        run: uv run --locked python -m alembic upgrade head
+
+      - name: Verify database connection
+        run: |
+          uv run --locked python -c "from app.infrastructure.database import engine; from sqlalchemy import text; assert engine.dialect.name == 'postgresql'; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
+
+      - name: Run PostgreSQL integration tests
+        run: |
+          uv run --locked python -m pytest tests/integration -v -rs
