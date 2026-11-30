@@ -208,7 +208,7 @@ jobs:
     name: Publish Image to GHCR
     needs: [quality, tests, postgres_tests, docker, e2e]
     # Disabled until all required checks have been verified.
-    if: ${{ false }}
+    if: ${{ success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
