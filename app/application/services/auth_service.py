@@ -1,7 +1,10 @@
 import logging
 import os
+import smtplib
 import uuid
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 import jwt
@@ -31,11 +34,43 @@ GENERIC_RECOVERY_MESSAGE = (
 
 ResetTokenSender = Callable[[str, str], None]
 
-
 def _default_reset_token_sender(email: str, token: str) -> None:
-    """Entrega el token de recuperación a través del canal configurado (log/servicio externo)."""
-    logger.info("Password reset token dispatched for %s (len=%d)", email, len(token))
+    """Entrega el token de recuperación vía SMTP si está configurado, o a un archivo outbox local."""
+    smtp_host = os.getenv("SMTP_HOST", "").strip()
+    now_iso = datetime.now(timezone.utc).isoformat()
 
+    if smtp_host:
+        smtp_port = int(os.getenv("SMTP_PORT", "587"))
+        smtp_user = os.getenv("SMTP_USER", "").strip()
+        smtp_password = os.getenv("SMTP_PASSWORD", "")
+        smtp_from = os.getenv("SMTP_FROM", smtp_user or "no-reply@tcg.local")
+        use_tls = os.getenv("SMTP_TLS", "1").lower() in ("1", "true", "yes")
+
+        msg = EmailMessage()
+        msg["Subject"] = "Recuperación de contraseña - TCG Marketplace"
+        msg["From"] = smtp_from
+        msg["To"] = email
+        msg.set_content(
+            f"Solicitaste restablecer tu contraseña.\n"
+            f"Token de recuperación (válido por {RESET_TOKEN_EXPIRE_MINUTES} minutos):\n{token}"
+        )
+
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
+            if use_tls:
+                server.starttls()
+            if smtp_user and smtp_password:
+                server.login(smtp_user, smtp_password)
+            server.send_message(msg)
+
+        logger.info("Password reset token sent via SMTP to %s", email)
+        return
+
+    outbox_path = Path(os.getenv("RECOVERY_OUTBOX_FILE", "outbox/recovery_tokens.log"))
+    outbox_path.parent.mkdir(parents=True, exist_ok=True)
+    with outbox_path.open("a", encoding="utf-8") as fh:
+        fh.write(f"{now_iso} | email={email} | token={token}\n")
+
+    logger.info("Password reset token written to outbox (%s) for %s", outbox_path, email)
 
 def create_password_reset_jwt(
     user_id: int,
