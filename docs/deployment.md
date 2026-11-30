@@ -1,68 +1,31 @@
+# Operación y despliegue institucional
 
-# Entrega y despliegue continuo
+## Revisión publicada y estado
 
-## Estrategia
+Equipo ICINF1108-S2-G5; aplicación `tcg-marketplace-api`. Imagen pública GHCR `ghcr.io/pau-p2122/tcg-marketplace-api`, tag `9d7b6c3d49704d7be4bdf6594a0b126e6dfead77` (revisión reportada por el equipo). Dominio previsto: `https://tcg-marketplace-g5.inf.uct.cl`; confirmar URL efectiva en Kubero. CI y publicación exitosos según ejecución compartida. La aplicación fue creada, pero no presenta pods ni eventos; causa no determinada. No se ha verificado disponibilidad institucional. Solicitar revisión del operador, permisos y aprovisionamiento al docente; adjuntar evidencia sin secretos. La pauta 5.9 establece que el docente determina comprobación equivalente o reprogramación en incidencias institucionales.
 
-TCG Marketplace utiliza GitHub Actions para validar
-el código y construir imágenes Docker identificadas
-mediante el SHA del commit.
+## Configuración prevista
 
-Las imágenes se preparan para su publicación en GHCR
-y su posterior despliegue controlado en Kubero UCT.
+Puerto 3000, una réplica web, cero workers, HTTPS y redirección SSL, PostgreSQL 17.6 con almacenamiento persistente 8 GiB `csi-cephfs-sc`, usuario `tcg_user`, base `tcg_marketplace`. No exponer PostgreSQL públicamente. Usuario/grupo 10001, no escalado, raíz de solo lectura, sin capacidades adicionales. Health check `/health` (disponibilidad HTTP, no prueba de conexión a DB). Verificar que todos los campos quedaron efectivamente guardados.
 
-## Controles obligatorios
+Variables: `DATABASE_URL` con host del addon `tcg-marketplace-api-postgres` y contraseña del usuario de aplicación; `SECRET_KEY` y `JWT_SECRET_KEY` independientes; `JWT_ALGORITHM=HS256`, `ACCESS_TOKEN_MINUTES=15`, `REFRESH_TOKEN_DAYS=7`, `COOKIE_SECURE=true`, `CORS_ORIGINS` según orígenes autorizados. SMTP: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_TLS=true`, `SMTP_USER`, `SMTP_FROM`, `SMTP_PASSWORD` de aplicación. No usar credenciales de CI ni outbox en producción. Guardar secretos en mecanismo institucional autorizado. La exportación YAML contiene valores sensibles: nunca subirla sin sanitizar. Se reportó renovación de credenciales tras detectar exposición.
 
-- Revisión integrada en main.
-- Linter y formateador aprobados.
-- Pruebas unitarias, de integración y E2E aprobadas.
-- Cobertura mínima del 85%.
-- Construcción exitosa de la imagen Docker.
-- Identificación de la imagen mediante SHA y digest.
+## Procedimiento manual de promoción
 
-## Promoción controlada
+1. Confirmar checks verdes de main, publicación GHCR y SHA exacto; registrar digest del job publish.
+2. Obtener aprobación del responsable autorizado y registrar quién promovió la revisión. El job deploy permanece deshabilitado; no afirmar aprobación automática de GitHub para una acción manual.
+3. Configurar imagen y tag en Kubero; conservar volumen, variables y recursos.
+4. Verificar pods web y PostgreSQL, eventos y registros. Abrir consola del pod API (no Git Bash local).
+5. Ejecutar `cd /app` y `.venv/bin/python -m alembic upgrade head`; verificar `.venv/bin/python -m alembic current` y `heads`. Revisión local comprobada: `0fea645cba8e`.
+6. Verificar HTTPS, `/health`, `/docs`, consultas de negocio, 401/403, login y correo de recuperación con cuenta de prueba. No exponer tokens en evidencia.
+7. Crear un dato de prueba autorizado, reiniciar solamente la API y comprobar que persiste. Registrar fecha, SHA, resultado y responsable.
 
-Se utiliza el entorno production de GitHub Actions.
+## Rollback
 
-El despliegue requiere:
+Ante fallo funcional, registrar eventos/logs y detener la promoción. Seleccionar el SHA/digest de una imagen anterior validada y compatible con el esquema actual; actualizar únicamente el tag de API. Conservar el volumen y secretos compatibles. Antes de revertir comprobar revisiones Alembic, compatibilidad de esquema y respaldo recuperable. Si la migración es incompatible, coordinar restauración o migración correctiva autorizada; no ejecutar downgrade destructivo ni borrar PostgreSQL. Verificar salud, consultas, autenticación y persistencia tras el rollback. Actualmente no hay una revisión institucional anterior comprobada; este procedimiento es planificado, no ejecutado.
 
-- Una revisión perteneciente a main.
-- Aprobación de un revisor autorizado.
-- Prohibición de autoaprobación.
-- Cumplimiento de los controles de calidad.
+## Incidencia abierta
 
-## Seguridad
-
-Las credenciales de PostgreSQL, JWT y SMTP deben
-configurarse mediante variables de entorno seguras.
-
-No se deben utilizar credenciales de demostración
-ni almacenar tokens de recuperación en archivos
-locales de producción.
-
-## Procedimiento de rollback previsto
-
-1. Identificar la revisión que presenta el fallo.
-2. Consultar los logs de la aplicación.
-3. Identificar la última imagen estable validada por CI.
-4. Verificar su compatibilidad con el esquema de la BD.
-5. Respaldar los datos cuando corresponda.
-6. Restaurar la imagen estable en Kubero UCT.
-7. Comprobar la disponibilidad de la API.
-8. Verificar autenticación y operaciones protegidas.
-9. Comprobar la persistencia de los datos.
-10. Registrar la revisión restaurada y el incidente.
-
-La reversión de una imagen no implica automáticamente
-la reversión de las migraciones.
-
-No se deben eliminar los volúmenes ni ejecutar
-seeders destructivos durante el despliegue.
-
-## Estado actual
-
-La publicación en GHCR y el despliegue en Kubero UCT
-permanecen deshabilitados hasta completar todos los
-controles obligatorios.
-
-El mecanismo institucional de despliegue y reversión
-está pendiente de validación.
+- Aplicación en estado Iniciando; consola sin pod y contenedor MISSING; registros/eventos sin información útil.
+- Se revisaron imagen, tag, variables de conexión, nombre de base y credenciales; se realizó reinicio y actualización. Continúa sin pods según reporte del equipo.
+- Pendiente: revisión docente/administrador, aprovisionamiento, migraciones, HTTPS, SMTP y persistencia. La demostración local no sustituye automáticamente el requisito institucional.
