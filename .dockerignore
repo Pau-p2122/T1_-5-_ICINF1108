@@ -43,3 +43,9 @@ coverage.xml
 
 
 outbox/
+
+# Claves privadas y certificados
+*.pem
+*.key
+*.p12
+*.pfx
